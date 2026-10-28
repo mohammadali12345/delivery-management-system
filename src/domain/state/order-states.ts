@@ -75,3 +75,21 @@ export const OPEN_STATUSES: OrderStatus[] = [
 export function isCoreEditable(status: OrderStatus): boolean {
   return status === "PENDING_VALIDATION" || status === "REGISTERED";
 }
+
+/**
+ * Physical custody each lifecycle status may coexist with. Used by integrity
+ * checks: e.g. an IN_WAREHOUSE order that is WITH_DRIVER means a missed scan.
+ */
+export const CUSTODY_FOR_STATUS: Record<OrderStatus, readonly Custody[]> = {
+  PENDING_VALIDATION: ["AT_MERCHANT"],
+  REJECTED: ["AT_MERCHANT"],
+  REGISTERED: ["AT_MERCHANT"],
+  VOIDED: ["AT_MERCHANT"],
+  PICKED_UP: ["WITH_PICKUP_AGENT", "MISSING"],
+  IN_WAREHOUSE: ["AT_WAREHOUSE", "MISSING"],
+  OUT_FOR_DELIVERY: ["WITH_DRIVER", "MISSING"],
+  ATTEMPTED: ["WITH_DRIVER", "AT_WAREHOUSE", "MISSING"],
+  POSTPONED: ["WITH_DRIVER", "AT_WAREHOUSE", "MISSING"],
+  DELIVERED: ["DELIVERED_TO_RECIPIENT"],
+  CANCELLED: ["AT_MERCHANT", "WITH_PICKUP_AGENT", "AT_WAREHOUSE", "WITH_DRIVER", "RETURNED_TO_MERCHANT", "MISSING"],
+};

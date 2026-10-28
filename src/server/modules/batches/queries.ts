@@ -33,3 +33,18 @@ export async function getBatch(id: string) {
     },
   });
 }
+
+export type BatchProgress = { expected: number; scanned: number; pending: number; missing: number; unexpected: number };
+
+/** Item counts for one batch. "expected" counts only items on the original list. */
+export async function batchProgress(batchId: string): Promise<BatchProgress> {
+  const rows = await db.batchItem.groupBy({ by: ["result", "expected"], where: { batchId }, _count: true });
+  const n = (pred: (r: (typeof rows)[number]) => boolean) => rows.filter(pred).reduce((a, r) => a + r._count, 0);
+  return {
+    expected: n((r) => r.expected),
+    scanned: n((r) => r.expected && r.result === "SCANNED"),
+    pending: n((r) => r.result === "PENDING"),
+    missing: n((r) => r.result === "MISSING"),
+    unexpected: n((r) => r.result === "UNEXPECTED"),
+  };
+}

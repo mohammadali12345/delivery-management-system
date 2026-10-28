@@ -131,6 +131,8 @@ enum ScanResult {
   WRONG_MERCHANT
   NOT_EXPECTED
   INVALID_STATE
+  /// The code matches several orders and none can be chosen safely.
+  AMBIGUOUS
 }
 
 enum AccountType {
@@ -171,6 +173,11 @@ model User {
   orderEvents    OrderEvent[]
   batchesHeld    Batch[]        @relation("BatchAssignee")
   batchesOpened  Batch[]        @relation("BatchOpenedBy")
+  batchesClosed  Batch[]        @relation("BatchClosedBy")
+  custodyActs    CustodyEvent[] @relation("CustodyActor")
+  custodyFrom    CustodyEvent[] @relation("CustodyFromHolder")
+  custodyTo      CustodyEvent[] @relation("CustodyToHolder")
+  orderImports   OrderImport[]
   scanEvents     ScanEvent[]
   journalsPosted JournalEntry[]
   auditLogs      AuditLog[]
@@ -229,6 +236,7 @@ model Merchant {
   orders   Order[]
   feeRules FeeRule[]
   batches  Batch[]
+  imports  OrderImport[]
 
   @@index([status])
   @@map("merchants")
@@ -337,8 +345,12 @@ model Order {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  events      OrderEvent[]
-  batchItems  BatchItem[]
+  importId    String?
+  import      OrderImport? @relation(fields: [importId], references: [id])
+
+  events        OrderEvent[]
+  custodyEvents CustodyEvent[]
+  batchItems    BatchItem[]
   scanEvents  ScanEvent[]
   ledgerLines LedgerLine[]
 
@@ -391,9 +403,18 @@ model Batch {
   notes      String?
   openedAt   DateTime    @default(now())
   closedAt   DateTime?
+  closedById String?
+  closedBy   User?       @relation("BatchClosedBy", fields: [closedById], references: [id])
+  /// Reason/confirmation entered when closing with missing items.
+  closeNote  String?
+  /// Pickup batches: the warehouse receipt that verifies this batch (set once).
+  receivedInId String?
+  receivedIn   Batch?  @relation("ReceiptSources", fields: [receivedInId], references: [id])
+  sources      Batch[] @relation("ReceiptSources")
 
-  items      BatchItem[]
-  scanEvents ScanEvent[]
+  items         BatchItem[]
+  scanEvents    ScanEvent[]
+  custodyEvents CustodyEvent[]
 
   @@index([type, status, openedAt(sort: Desc)])
   @@map("batches")
@@ -425,14 +446,66 @@ model ScanEvent {
   orderId      String?
   order        Order?     @relation(fields: [orderId], references: [id])
   result       ScanResult
+  /// Human-readable explanation shown to the scanner (and replayed on retry).
+  message      String?
   userId       String
   user         User       @relation(fields: [userId], references: [id])
   device       String?
   createdAt    DateTime   @default(now())
 
+  custodyEvent CustodyEvent?
+
   @@index([batchId, createdAt])
-  @@index([orderId])
+  @@index([orderId, createdAt])
   @@map("scan_events")
+}
+
+/// Every physical custody movement. Append-only; a database trigger refuses any
+/// change to orders.custody / custodyHolderId without a matching row in the same
+/// transaction, and refuses transitions the custody state machine does not allow.
+model CustodyEvent {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id])
+  fromCustody  Custody?
+  toCustody    Custody
+  fromHolderId String?
+  fromHolder   User?      @relation("CustodyFromHolder", fields: [fromHolderId], references: [id])
+  toHolderId   String?
+  toHolder     User?      @relation("CustodyToHolder", fields: [toHolderId], references: [id])
+  actorId      String
+  actor        User       @relation("CustodyActor", fields: [actorId], references: [id])
+  batchId      String?
+  batch        Batch?     @relation(fields: [batchId], references: [id])
+  scanEventId  String?    @unique
+  scanEvent    ScanEvent? @relation(fields: [scanEventId], references: [id])
+  reason       String
+  /// Transaction id; lets the orders trigger verify the event was written in the same transaction.
+  txId         BigInt     @default(dbgenerated("txid_current()"))
+  createdAt    DateTime   @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([toCustody, createdAt(sort: Desc)])
+  @@map("custody_events")
+}
+
+/// One committed CSV/XLSX import. The idempotency key stops a double-submitted
+/// import from creating the same orders twice.
+model OrderImport {
+  id             String   @id @default(cuid())
+  idempotencyKey String   @unique
+  fileName       String
+  merchantId     String?
+  merchant       Merchant? @relation(fields: [merchantId], references: [id])
+  rowCount       Int
+  createdCount   Int
+  createdById    String
+  createdBy      User     @relation(fields: [createdById], references: [id])
+  createdAt      DateTime @default(now())
+
+  orders Order[]
+
+  @@map("order_imports")
 }
 
 // ───────────────────────────── Finance ─────────────────────────────

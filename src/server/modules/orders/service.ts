@@ -140,6 +140,7 @@ export async function createOrder(actor: Actor, raw: unknown): Promise<ServiceRe
       await tx.orderEvent.create({
         data: { orderId: o.id, type: "CREATED", dimension: "lifecycle", toState: "REGISTERED", actorId: actor.id, note: "Registered by staff" },
       });
+      await tx.custodyEvent.create({ data: { orderId: o.id, toCustody: "AT_MERCHANT", actorId: actor.id, reason: "Registered — package at merchant" } });
       await audit({ actorId: actor.id, action: "order.create", entityType: "Order", entityId: o.id, after: { trackingCode, barcode: input.barcode, cod: cod.toStorage(), currency: input.currency, fee: fee.amount, feeSource: fee.source } }, tx);
       return o;
     });
