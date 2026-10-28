@@ -258,6 +258,20 @@ export function DateRangeFilter({ defaultRange = "30d" }: { defaultRange?: strin
   );
 }
 
+/** Two date inputs bound to URL params (YYYY-MM-DD, business-day boundaries applied server-side). */
+export function DateInputsFilter({ fromParam = "from", toParam = "to", label = "Date" }: { fromParam?: string; toParam?: string; label?: string }) {
+  const { params, set } = useUrlState();
+  const cls = "h-9 rounded-md border border-border bg-surface px-2.5 text-[13px] shadow-xs hover:border-border-strong focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-[var(--ring)]";
+  return (
+    <div className="inline-flex items-center gap-1.5 text-[12.5px] text-muted" role="group" aria-label={`${label} range`}>
+      <span>{label}</span>
+      <input type="date" aria-label={`${label} from`} className={cls} value={params.get(fromParam) ?? ""} onChange={(e) => set({ [fromParam]: e.target.value || null, page: null })} />
+      <span aria-hidden>–</span>
+      <input type="date" aria-label={`${label} to`} className={cls} value={params.get(toParam) ?? ""} onChange={(e) => set({ [toParam]: e.target.value || null, page: null })} />
+    </div>
+  );
+}
+
 export function ColumnToggle({ columns }: { columns: { key: string; label: string }[] }) {
   const { params, set } = useUrlState();
   const hidden = new Set((params.get("hide") ?? "").split(",").filter(Boolean));

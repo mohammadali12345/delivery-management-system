@@ -1,44 +1,69 @@
 import Link from "next/link";
-import { ClipboardList, PackageOpen, Plus, ScanLine, TriangleAlert } from "lucide-react";
+import { ClipboardList, PackageOpen, ScanLine, TriangleAlert, Truck } from "lucide-react";
+import { hasPermission } from "@/domain/permissions";
 import { requirePermission } from "@/server/auth/guard";
-import { listBatches } from "@/server/modules/batches/queries";
+import { listBatches, pickupCandidates, pickupEmployees } from "@/server/modules/batches/queries";
 import type { SearchParams } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Tip } from "@/components/ui/overlays";
-import { PageBody, PageHeader, PreviewBanner } from "@/components/app/page";
+import { EmptyState, PageBody, PageHeader } from "@/components/app/page";
 import { StatCard } from "@/components/app/stat-card";
-import { BatchTable } from "@/components/app/batch-table";
+import { BatchCard, BatchTable } from "@/components/app/batch-table";
+import { NewPickupDialog } from "./new-pickup-dialog";
 
 export const metadata = { title: "Pickup" };
 
 export default async function PickupPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const actor = await requirePermission("pickup.view");
   const params = await searchParams;
-  const batches = await listBatches("PICKUP", { take: 60, assigneeId: actor.role === "PICKUP" ? actor.id : undefined });
-  const open = batches.filter((b) => b.status === "OPEN");
+  const mine = actor.role === "PICKUP" ? actor.id : undefined;
+  const canCreate = hasPermission(actor.role, "pickup.scan");
+  const [open, history, candidates, employees] = await Promise.all([
+    listBatches("PICKUP", { status: "OPEN", assigneeId: mine, take: 60 }),
+    listBatches("PICKUP", { notStatus: "OPEN", assigneeId: mine, take: 60 }),
+    canCreate ? pickupCandidates() : Promise.resolve([]),
+    canCreate && !mine ? pickupEmployees() : Promise.resolve([]),
+  ]);
+  const readyTotal = candidates.reduce((a, m) => a + (m.openBatch ? 0 : m.ready), 0);
+  const inTransit = history.filter((b) => b.status === "CLOSED" && !b.receivedInId).reduce((a, b) => a + b.scanned + b.unexpected, 0);
 
   return (
     <PageBody>
       <PageHeader
         title="Pickup"
-        description="Collection batches at merchant locations. Each batch lists the orders expected from one merchant."
+        description={mine ? "Your collection batches. Open a batch at the merchant, scan every package, then review and close." : "Collection batches at merchant locations. Each batch expects the registered orders of one merchant."}
         actions={
           <>
             <Button asChild variant="secondary"><Link href="/pickup/scan"><ScanLine /> Scanner</Link></Button>
-            <Tip content="Creating pickup batches arrives in Phase 3">
-              <span><Button disabled><Plus /> New batch</Button></span>
-            </Tip>
+            {canCreate && <NewPickupDialog merchants={candidates} employees={employees} self={mine ? { id: actor.id, name: actor.name } : undefined} />}
           </>
         }
       />
-      <PreviewBanner phase={3}>Batches and scans shown here are real records. Creating batches, recording pickup scans and closing a batch with missing-item review are built in Phase 3.</PreviewBanner>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard index={0} label="Open batches" value={open.length} icon={ClipboardList} tone="warning" />
-        <StatCard index={1} label="Awaiting pickup" value={open.reduce((a, b) => a + b.pending, 0)} icon={PackageOpen} tone="info" hint="Orders in open batches" />
-        <StatCard index={2} label="Collected (shown batches)" value={batches.reduce((a, b) => a + b.scanned, 0)} icon={ScanLine} tone="success" />
-        <StatCard index={3} label="Missing at handover" value={batches.reduce((a, b) => a + b.missing, 0)} icon={TriangleAlert} tone="danger" />
+        <StatCard index={1} label="Still to collect" value={open.reduce((a, b) => a + b.pending, 0)} icon={PackageOpen} tone="info" hint="In open batches" />
+        <StatCard index={2} label="Ready, no batch yet" value={readyTotal} icon={ScanLine} tone="primary" hint="Registered, not in an open pickup" />
+        <StatCard index={3} label="On the way to warehouse" value={inTransit} icon={Truck} tone="success" hint="Closed batches not yet received" />
       </div>
-      <BatchTable rows={batches} hrefBase="/pickup" searchParams={params} />
+
+      <section className="mb-6">
+        <h2 className="mb-2 text-[14px] font-semibold">Open batches</h2>
+        {open.length ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {open.map((b) => (
+              <BatchCard key={b.id} batch={b} href={`/pickup/${b.id}`} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={ClipboardList} title="No open pickup batches" description={canCreate ? "Open a batch when you arrive at a merchant." : undefined} />
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
+          History {history.some((b) => b.missing) && <TriangleAlert className="size-4 text-warning" aria-label="Some batches closed with packages not collected" />}
+        </h2>
+        <BatchTable rows={history} hrefBase="/pickup" searchParams={params} />
+      </section>
     </PageBody>
   );
 }

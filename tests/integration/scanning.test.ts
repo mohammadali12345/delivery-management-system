@@ -33,7 +33,7 @@ async function makeOrders(merchantId: string, n: number, barcode: (i: number) =>
   return db.order.findMany({ where: { id: { in: ids } }, orderBy: { trackingCode: "asc" } });
 }
 
-const scan = (a: Actor, batchId: string, code: string, clientScanId = randomUUID()) => recordScan(a, { batchId, code, clientScanId });
+const scan = (a: Actor, batchId: string, code: string, clientScanId: string = randomUUID()) => recordScan(a, { batchId, code, clientScanId });
 
 beforeEach(async () => {
   await resetDb();

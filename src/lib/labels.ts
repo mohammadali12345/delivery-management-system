@@ -14,3 +14,18 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
 };
+
+export const BATCH_TYPE_LABEL = {
+  PICKUP: "Pickup",
+  WAREHOUSE_RECEIPT: "Warehouse receipt",
+  DISPATCH: "Dispatch",
+  RETURN_RECEIPT: "Return receipt",
+  MERCHANT_RETURN: "Merchant return",
+} as const;
+
+/** Where a batch of each type is shown (null = no detail page yet). */
+export function batchHref(b: { id: string; type: keyof typeof BATCH_TYPE_LABEL }) {
+  if (b.type === "PICKUP") return `/pickup/${b.id}`;
+  if (b.type === "WAREHOUSE_RECEIPT") return `/warehouse/receive/${b.id}`;
+  return null;
+}

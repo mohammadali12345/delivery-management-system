@@ -1,29 +1,40 @@
 import { requirePermission } from "@/server/auth/guard";
-import { db } from "@/server/db";
-import { addDays } from "@/lib/utils";
-import { PageBody, PageHeader, PreviewBanner } from "@/components/app/page";
-import { ScanStation } from "@/components/app/scan-station";
+import { incomingPickups, listBatches } from "@/server/modules/batches/queries";
+import { PageBody, PageHeader } from "@/components/app/page";
+import { BatchCard } from "@/components/app/batch-table";
+import { StartReceipt } from "./start-receipt";
 
 export const metadata = { title: "Warehouse receiving" };
 
 export default async function ReceivePage() {
   await requirePermission("warehouse.scan");
-  const [inbound, today] = await Promise.all([
-    db.order.count({ where: { custody: "WITH_PICKUP_AGENT" } }),
-    db.order.count({ where: { receivedAt: { gte: addDays(new Date(), -1) } } }),
-  ]);
+  const [incoming, open] = await Promise.all([incomingPickups(), listBatches("WAREHOUSE_RECEIPT", { status: "OPEN" })]);
   return (
-    <PageBody className="max-w-[1200px]">
-      <PageHeader title="Warehouse receiving" description="Scan every package handed over by pickup employees. This is a separate verification step from pickup." />
-      <PreviewBanner phase={3}>
-        Lookup only: the scan resolves the real order but does not mark it received. Only a recorded warehouse receipt will make an order eligible for merchant advance.
-      </PreviewBanner>
-      <ScanStation
-        title="Scan received packages"
-        expected={[
-          { label: "Inbound (with pickup employees)", value: inbound },
-          { label: "Received in last 24h", value: today },
-        ]}
+    <PageBody>
+      <PageHeader
+        title="Warehouse receiving"
+        description="Independent verification of what pickup employees hand over. Only packages scanned here count as warehouse inventory and become eligible for a future merchant advance."
+      />
+      {open.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 text-[14px] font-semibold">Receipts in progress</h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {open.map((b) => (
+              <BatchCard key={b.id} batch={b} href={`/warehouse/receive/${b.id}`} subtitle={`Receiving · ${b.assignee?.name ?? ""}`} />
+            ))}
+          </div>
+        </section>
+      )}
+      <h2 className="mb-2 text-[14px] font-semibold">Incoming pickup batches</h2>
+      <StartReceipt
+        incoming={incoming.map((b) => ({
+          id: b.id,
+          code: b.code,
+          merchantName: b.merchant?.name ?? "—",
+          assigneeName: b.assignee?.name ?? "Unassigned",
+          closedAt: b.closedAt?.toISOString() ?? null,
+          inbound: b.inbound,
+        }))}
       />
     </PageBody>
   );

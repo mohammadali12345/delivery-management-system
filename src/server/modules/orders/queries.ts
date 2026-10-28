@@ -24,6 +24,7 @@ const SORTS: Record<string, keyof Prisma.OrderOrderByWithRelationInput> = {
   customer: "customerName",
   tracking: "trackingCode",
   status: "status",
+  received: "receivedAt",
 };
 
 export function orderSearchWhere(q: string | undefined): Prisma.OrderWhereInput {
@@ -66,8 +67,9 @@ export async function listOrders(actor: Actor, f: OrderListFilters) {
       select: {
         id: true, trackingCode: true, barcode: true, customerName: true, phone: true, address: true, city: true,
         codAmount: true, currency: true, deliveryFee: true, status: true, custody: true, returnStage: true,
-        merchantFinStatus: true, codStatus: true, createdAt: true, isDemo: true,
+        merchantFinStatus: true, codStatus: true, createdAt: true, receivedAt: true, isDemo: true,
         merchant: { select: { id: true, name: true, code: true } },
+        custodyHolder: { select: { id: true, name: true } },
         zone: { select: { id: true, name: true } },
         driver: { select: { id: true, name: true } },
       },
@@ -90,8 +92,31 @@ export async function getOrder(actor: Actor, id: string) {
       createdBy: { select: { name: true } },
       feeRule: { select: { scope: true } },
       events: { orderBy: { createdAt: "desc" }, include: { actor: { select: { name: true } } } },
-      batchItems: { include: { batch: { select: { id: true, code: true, type: true, status: true } } } },
+      batchItems: { include: { batch: { select: { id: true, code: true, type: true, status: true } } }, orderBy: { batch: { openedAt: "asc" } } },
+      custodyEvents: {
+        orderBy: [{ createdAt: "desc" }, { txId: "desc" }],
+        include: {
+          actor: { select: { name: true } },
+          fromHolder: { select: { name: true } },
+          toHolder: { select: { name: true } },
+          batch: { select: { id: true, code: true, type: true } },
+        },
+      },
+      scanEvents: {
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { user: { select: { name: true } }, batch: { select: { id: true, code: true, type: true } } },
+      },
     },
+  });
+}
+
+export async function orderAuditTrail(orderId: string) {
+  return db.auditLog.findMany({
+    where: { entityType: "Order", entityId: orderId },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    include: { actor: { select: { name: true } } },
   });
 }
 

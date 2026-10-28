@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   // A stray lockfile in the user's home directory must not become the workspace root.
   turbopack: { root: import.meta.dirname },
   agentRules: false,
-  serverExternalPackages: ["@node-rs/argon2", "pg"],
+  serverExternalPackages: ["@node-rs/argon2", "pg", "read-excel-file"],
+  // Order import uploads spreadsheets (max 2 MB file) through a server action.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   async headers() {
     return [
       {

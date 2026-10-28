@@ -1,7 +1,7 @@
 // Shared order table used by Orders, Merchant profile, Warehouse inventory, Driver details, Returns.
 import Link from "next/link";
 import type { OrderRow } from "@/server/modules/orders/queries";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 import { DataTable, type Column } from "./data-table";
 import { CurrencyDisplay } from "./currency";
 import { CustodyBadge, OrderStatusBadge, ReturnStageBadge } from "./status";
@@ -36,6 +36,8 @@ const ALL: Record<string, Column<OrderRow>> = {
   custody: { key: "custody", header: "Custody", mobile: "hidden", cell: (o) => <CustodyBadge custody={o.custody} /> },
   returnStage: { key: "returnStage", header: "Return", mobile: "meta", cell: (o) => <ReturnStageBadge stage={o.returnStage} /> },
   driver: { key: "driver", header: "Driver", mobile: "hidden", cell: (o) => o.driver?.name ?? <span className="text-subtle">—</span> },
+  holder: { key: "holder", header: "Held by", mobile: "meta", cell: (o) => o.custodyHolder?.name ?? <span className="text-subtle">—</span> },
+  received: { key: "received", header: "Received", mobile: "meta", cell: (o) => (o.receivedAt ? <span className="whitespace-nowrap text-muted">{formatDateTime(o.receivedAt)}</span> : <span className="text-subtle">—</span>) },
   created: { key: "created", header: "Created", mobile: "meta", cell: (o) => <span className="whitespace-nowrap text-muted">{formatDate(o.createdAt)}</span> },
 };
 

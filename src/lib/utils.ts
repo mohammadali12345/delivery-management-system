@@ -63,3 +63,10 @@ export const sp = (params: SearchParams, key: string) => {
   const v = params[key];
   return Array.isArray(v) ? v[0] : v;
 };
+
+/** "YYYY-MM-DD" → start of that business day (Beirut) as a UTC instant, or undefined if invalid. */
+export function parseBusinessDate(v: string | undefined): Date | undefined {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined;
+  const noon = new Date(`${v}T12:00:00Z`);
+  return Number.isNaN(noon.getTime()) ? undefined : startOfBusinessDay(noon);
+}

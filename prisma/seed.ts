@@ -140,6 +140,7 @@ async function main() {
   type Ev = Prisma.OrderEventCreateManyInput;
   const orders: Prisma.OrderCreateManyInput[] = [];
   const events: Ev[] = [];
+  const custodyEvents: Prisma.CustodyEventCreateManyInput[] = [];
   const stages: { id: string; merchantId: string; pickupAgentId: string; driverId: string | null; pickedUpAt?: Date; receivedAt?: Date; dispatchedAt?: Date; missing?: boolean; returnedAt?: Date }[] = [];
   const weights = MERCHANTS.flatMap((m, i) => Array(m.weight).fill(i) as number[]);
   const DAYS = 45;
@@ -203,29 +204,44 @@ async function main() {
     const ev = (type: string, dimension: string, from: string | null, to: string, at: Date, actorId: string, note: string) =>
       events.push({ id: randomUUID(), orderId: id, type, dimension, fromState: from, toState: to, createdAt: at, actorId, note });
 
+    // Custody history mirrors what the scan engine records (latest row = current custody).
+    let curC: Custody | null = null;
+    let curH: string | null = null;
+    const cmove = (to: Custody, holderId: string | null, at: Date, actorId: string, reason: string) => {
+      custodyEvents.push({ id: randomUUID(), orderId: id, fromCustody: curC, toCustody: to, fromHolderId: curH, toHolderId: holderId, actorId, reason, createdAt: at });
+      curC = to;
+      curH = holderId;
+    };
+
     ev("CREATED", "lifecycle", null, "REGISTERED", createdAt, dataEntry.id, "Registered from merchant invoice");
+    cmove("AT_MERCHANT", null, createdAt, dataEntry.id, "Registered — package at merchant");
     const stage: (typeof stages)[number] = { id, merchantId: merchant.id, pickupAgentId: pickupAgent.id, driverId: null };
 
     if (pickedUpAt <= now) {
       status = "PICKED_UP"; custody = "WITH_PICKUP_AGENT"; holder = pickupAgent.id; t.pickedUpAt = pickedUpAt; stage.pickedUpAt = pickedUpAt;
       ev("PICKED_UP", "custody", "AT_MERCHANT", "WITH_PICKUP_AGENT", pickedUpAt, pickupAgent.id, "Collected from merchant");
+      cmove("WITH_PICKUP_AGENT", holder, pickedUpAt, pickupAgent.id, "Collected from merchant");
       const ageDays = (now.getTime() - createdAt.getTime()) / (24 * HOUR);
       if (missingLeft > 0 && ageDays > 1.5 && ageDays < 4 && chance(0.05)) {
         missingLeft--;
-        custody = "MISSING"; holder = null; stage.missing = true;
+        custody = "MISSING"; holder = pickupAgent.id; stage.missing = true;
         ev("MISSING", "custody", "WITH_PICKUP_AGENT", "MISSING", receivedAt, warehouse.id, "Not received at warehouse — flagged missing");
+        cmove("MISSING", holder, receivedAt, warehouse.id, "Not received at warehouse — flagged missing");
       } else if (receivedAt <= now) {
         status = "IN_WAREHOUSE"; custody = "AT_WAREHOUSE"; holder = null; fin = "ELIGIBLE"; t.receivedAt = receivedAt; stage.receivedAt = receivedAt;
         ev("RECEIVED", "custody", "WITH_PICKUP_AGENT", "AT_WAREHOUSE", receivedAt, warehouse.id, "Received and verified at warehouse");
+        cmove("AT_WAREHOUSE", holder, receivedAt, warehouse.id, "Received and verified at warehouse");
         const stale = staleLeft > 0 && ageDays > 3.5 && ageDays < 6 && chance(0.06);
         if (stale) staleLeft--;
         if (!stale && dispatchedAt <= now) {
           status = "OUT_FOR_DELIVERY"; custody = "WITH_DRIVER"; holder = driver.id; t.dispatchedAt = dispatchedAt; stage.dispatchedAt = dispatchedAt; stage.driverId = driver.id;
           ev("DISPATCHED", "custody", "AT_WAREHOUSE", "WITH_DRIVER", dispatchedAt, warehouse.id, `Loaded for delivery — ${driver.name}`);
+          cmove("WITH_DRIVER", holder, dispatchedAt, warehouse.id, `Loaded for delivery — ${driver.name}`);
           if (outcomeAt <= now) {
             if (outcome === "DELIVERED") {
               status = "DELIVERED"; custody = "DELIVERED_TO_RECIPIENT"; holder = null; codStatus = "HELD_BY_DRIVER"; t.deliveredAt = outcomeAt;
               ev("DELIVERED", "lifecycle", "OUT_FOR_DELIVERY", "DELIVERED", outcomeAt, driver.id, "Delivered to recipient");
+              cmove("DELIVERED_TO_RECIPIENT", null, outcomeAt, driver.id, "Delivered to recipient");
             } else if (outcome === "CANCELLED") {
               status = "CANCELLED"; codStatus = "NOT_APPLICABLE"; fin = "NOT_ELIGIBLE"; cancelReason = pick(CANCEL_REASONS); t.cancelledAt = outcomeAt; returnStage = "RETURN_PENDING";
               ev("CANCELLED", "lifecycle", "OUT_FOR_DELIVERY", "CANCELLED", outcomeAt, ops.id, cancelReason);
@@ -233,10 +249,12 @@ async function main() {
               if (backAt <= now) {
                 custody = "AT_WAREHOUSE"; holder = null; returnStage = "RECEIVED_AT_WAREHOUSE";
                 ev("RETURN_RECEIVED", "custody", "WITH_DRIVER", "AT_WAREHOUSE", backAt, warehouse.id, "Return scanned back at warehouse");
+                cmove("AT_WAREHOUSE", holder, backAt, warehouse.id, "Return scanned back at warehouse");
                 const toMerchant = new Date(backAt.getTime() + int(48, 120) * HOUR);
                 if (toMerchant <= now) {
                   custody = "RETURNED_TO_MERCHANT"; returnStage = "RETURNED_TO_MERCHANT"; stage.returnedAt = toMerchant;
                   ev("RETURNED_TO_MERCHANT", "custody", "AT_WAREHOUSE", "RETURNED_TO_MERCHANT", toMerchant, pickupAgent.id, "Handed back to merchant");
+                  cmove("RETURNED_TO_MERCHANT", holder, toMerchant, pickupAgent.id, "Handed back to merchant");
                 } else if (chance(0.5)) {
                   returnStage = "READY_FOR_MERCHANT";
                 }
@@ -251,6 +269,7 @@ async function main() {
               if (retry <= now) {
                 status = "DELIVERED"; custody = "DELIVERED_TO_RECIPIENT"; holder = null; codStatus = "HELD_BY_DRIVER"; t.deliveredAt = retry;
                 ev("DELIVERED", "lifecycle", "OUT_FOR_DELIVERY", "DELIVERED", retry, driver.id, "Delivered on second attempt");
+                cmove("DELIVERED_TO_RECIPIENT", null, retry, driver.id, "Delivered on second attempt");
               } else status = "ATTEMPTED";
             }
           }
@@ -305,11 +324,13 @@ async function main() {
       source: "MERCHANT_PORTAL", isDemo: true, createdById: merchantUsers[0]!.id, createdAt, updatedAt: createdAt,
     });
     events.push({ id: randomUUID(), orderId: id, type: "CREATED", dimension: "lifecycle", toState: "PENDING_VALIDATION", createdAt, actorId: merchantUsers[0]!.id, note: "Submitted from merchant portal" });
+    custodyEvents.push({ id: randomUUID(), orderId: id, toCustody: "AT_MERCHANT", actorId: merchantUsers[0]!.id, reason: "Registered — package at merchant", createdAt });
   }
 
   console.log(`• Inserting ${orders.length} orders and ${events.length} events…`);
   for (let i = 0; i < orders.length; i += 500) await db.order.createMany({ data: orders.slice(i, i + 500) });
   for (let i = 0; i < events.length; i += 1000) await db.orderEvent.createMany({ data: events.slice(i, i + 1000) });
+  for (let i = 0; i < custodyEvents.length; i += 1000) await db.custodyEvent.createMany({ data: custodyEvents.slice(i, i + 1000) });
   await db.$executeRawUnsafe(`SELECT setval('order_tracking_seq', ${seq})`);
 
   // ─── Batches, items & scan events ──────────────────────────────────────────
@@ -342,13 +363,23 @@ async function main() {
     return id;
   };
 
+  const pickupBatches: { id: string; list: typeof stages }[] = [];
   for (const list of group(stages.filter((x) => x.pickedUpAt), (x) => `${x.merchantId}|${x.pickupAgentId}|${dayKey(x.pickedUpAt!)}`).values()) {
     const bid = addBatch("PICKUP", list, (x) => x.pickedUpAt!, list[0]!.pickupAgentId, ops.id, list[0]!.merchantId);
+    pickupBatches.push({ id: bid, list });
     if (chance(0.12)) scan(bid, list[0]!.id, barcodeOf.get(list[0]!.id)!, "DUPLICATE", list[0]!.pickupAgentId, new Date(list[0]!.pickedUpAt!.getTime() + 15000));
     if (chance(0.06)) scan(bid, null, `UNREG-${int(10000, 99999)}`, "UNKNOWN", list[0]!.pickupAgentId, list[0]!.pickedUpAt!);
   }
+  const receiptOf = new Map<string, string>();
   for (const list of group(stages.filter((x) => x.receivedAt || x.missing), (x) => dayKey(x.receivedAt ?? new Date(x.pickedUpAt!.getTime() + 2 * HOUR))).values()) {
-    addBatch("WAREHOUSE_RECEIPT", list, (x) => x.receivedAt ?? new Date(x.pickedUpAt!.getTime() + 2 * HOUR), warehouse.id, warehouse.id, null, { missing: (x) => !!x.missing });
+    const rid = addBatch("WAREHOUSE_RECEIPT", list, (x) => x.receivedAt ?? new Date(x.pickedUpAt!.getTime() + 2 * HOUR), warehouse.id, warehouse.id, null, { missing: (x) => !!x.missing });
+    for (const x of list) receiptOf.set(x.id, rid);
+  }
+  // A pickup batch counts as received once every package it collected went through a receipt;
+  // the rest stay "incoming" on the warehouse receiving screen.
+  for (const pb of pickupBatches) {
+    const rid = receiptOf.get(pb.list[0]!.id);
+    if (rid && pb.list.every((x) => receiptOf.has(x.id))) batches.find((b) => b.id === pb.id)!.receivedInId = rid;
   }
   for (const list of group(stages.filter((x) => x.dispatchedAt), (x) => `${x.driverId}|${dayKey(x.dispatchedAt!)}`).values()) {
     addBatch("DISPATCH", list, (x) => x.dispatchedAt!, list[0]!.driverId!, warehouse.id, null);
@@ -363,7 +394,8 @@ async function main() {
     for (const o of list) items.push({ id: randomUUID(), batchId: id, orderId: o.id!, expected: true, result: "PENDING" });
   }
 
-  await db.batch.createMany({ data: batches });
+  await db.batch.createMany({ data: batches.map((b) => ({ ...b, receivedInId: null })) });
+  for (const b of batches.filter((x) => x.receivedInId)) await db.batch.update({ where: { id: b.id }, data: { receivedInId: b.receivedInId } });
   for (let i = 0; i < items.length; i += 1000) await db.batchItem.createMany({ data: items.slice(i, i + 1000) });
   for (let i = 0; i < scans.length; i += 1000) await db.scanEvent.createMany({ data: scans.slice(i, i + 1000) });
 

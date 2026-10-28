@@ -32,3 +32,6 @@ Thumbs.db
 uploads/
 
 *.tsbuildinfo
+
+# client documents (kept out of the source repository)
+proposal/

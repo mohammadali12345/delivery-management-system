@@ -4,7 +4,8 @@ import { MapPin, MessageCircle, Phone, Printer, Store } from "lucide-react";
 import { formatMoney, toDecimal } from "@/domain/money";
 import { tryNormalizePhone } from "@/domain/phone";
 import { requirePermission } from "@/server/auth/guard";
-import { getOrder } from "@/server/modules/orders/queries";
+import { getOrder, orderAuditTrail } from "@/server/modules/orders/queries";
+import { hasPermission } from "@/domain/permissions";
 import { formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/primitives";
@@ -13,10 +14,13 @@ import { DefinitionList, DemoDataBadge, PageBody, PageHeader } from "@/component
 import { CodStatusBadge, CustodyBadge, MerchantFinBadge, OrderStatusBadge, ReturnStageBadge } from "@/components/app/status";
 import { ActivityTimeline } from "@/components/app/timeline";
 import { CurrencyDisplay } from "@/components/app/currency";
+import { CustodyPanel } from "@/components/app/custody-panel";
+import { editPolicy } from "@/server/modules/orders/edit";
+import { OrderActions } from "./order-actions";
+import { BATCH_TYPE_LABEL, batchHref } from "@/lib/labels";
 
 export const metadata = { title: "Order details" };
 
-const BATCH_LABEL = { PICKUP: "Pickup", WAREHOUSE_RECEIPT: "Warehouse receipt", DISPATCH: "Dispatch", RETURN_RECEIPT: "Return receipt", MERCHANT_RETURN: "Merchant return" };
 const FEE_SOURCE: Record<string, string> = { OVERRIDE: "Manual override", MERCHANT_ZONE: "Merchant + area rule", MERCHANT: "Merchant rule", ZONE: "Area rule", GLOBAL: "Default rule", SEED: "Development seed" };
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +28,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const order = await getOrder(actor, id);
   if (!order) notFound();
+  const canEdit = editPolicy(actor, order).canEdit;
+  const auditTrail = hasPermission(actor.role, "audit.view") ? await orderAuditTrail(order.id) : null;
 
   const phone = tryNormalizePhone(order.phone);
   const net = toDecimal(order.codAmount.toString()).minus(toDecimal(order.deliveryFee.toString()));
@@ -45,6 +51,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         }
         actions={
           <>
+            <OrderActions
+              id={order.id}
+              canEdit={canEdit}
+              canVoid={canEdit && order.status === "REGISTERED" && order.custody === "AT_MERCHANT"}
+              pendingValidation={canEdit && order.status === "PENDING_VALIDATION"}
+            />
             <Tip content="Customer WhatsApp messages arrive in Phase 6">
               <span><Button variant="secondary" disabled><MessageCircle /> WhatsApp</Button></span>
             </Tip>
@@ -115,7 +127,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </Card>
 
           <Card>
-            <CardHeader title="Amounts" description="Snapshotted at registration. Changes after warehouse receipt require an audited adjustment." />
+            <CardHeader title="Amounts" description="Snapshotted at registration. After collection, changes need a reason and are audited; after an advance, a financial adjustment." />
             <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <div className="px-4 py-3.5">
                 <div className="text-[12px] text-muted">COD to collect</div>
@@ -134,23 +146,29 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </div>
           </Card>
 
+          <CustodyPanel order={order} />
+
           <Card>
             <CardHeader title="Handovers" description="Batches this order has been part of" />
             {order.batchItems.length ? (
               <ul className="divide-y divide-border">
-                {order.batchItems.map((bi) => (
-                  <li key={bi.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
-                    <span>
-                      <span className="font-medium">{BATCH_LABEL[bi.batch.type]}</span>{" "}
-                      {bi.batch.type === "PICKUP" ? (
-                        <Link href={`/pickup/${bi.batch.id}`} className="font-mono text-[12px] text-muted hover:text-primary">{bi.batch.code}</Link>
-                      ) : (
-                        <span className="font-mono text-[12px] text-muted">{bi.batch.code}</span>
-                      )}
-                    </span>
-                    <span className="text-[12px] text-muted">{bi.scannedAt ? `Scanned ${formatDateTime(bi.scannedAt)}` : bi.result.toLowerCase()}</span>
-                  </li>
-                ))}
+                {order.batchItems.map((bi) => {
+                  const href = batchHref(bi.batch);
+                  return (
+                    <li key={bi.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
+                      <span>
+                        <span className="font-medium">{BATCH_TYPE_LABEL[bi.batch.type]}</span>{" "}
+                        {href ? (
+                          <Link href={href} className="font-mono text-[12px] text-muted hover:text-primary">{bi.batch.code}</Link>
+                        ) : (
+                          <span className="font-mono text-[12px] text-muted">{bi.batch.code}</span>
+                        )}
+                        {!bi.expected && <span className="ms-2 text-[11.5px] text-warning-fg">not on expected list</span>}
+                      </span>
+                      <span className="text-[12px] text-muted">{bi.scannedAt ? `Scanned ${formatDateTime(bi.scannedAt)}` : bi.result === "MISSING" ? "Not scanned" : "Expected"}</span>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="px-4 py-6 text-center text-[12.5px] text-subtle">Not part of any pickup, receipt or dispatch batch yet.</p>
@@ -198,8 +216,37 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               />
             </div>
           </Card>
+
+          {auditTrail && (
+            <Card className="overflow-hidden">
+              <CardHeader title="Audit history" description="Privileged actions on this order (internal)" />
+              {auditTrail.length ? (
+                <ul className="divide-y divide-border">
+                  {auditTrail.map((a) => (
+                    <li key={a.id} className="px-4 py-2 text-[12.5px]">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-mono text-[12px]">{a.action}</span>
+                        <span className="tabular text-subtle">{formatDateTime(a.createdAt)}</span>
+                      </div>
+                      <div className="text-muted">{a.actor?.name ?? "System"}{auditSummary(a.after)}</div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-4 py-6 text-center text-[12.5px] text-subtle">No audited actions.</p>
+              )}
+            </Card>
+          )}
         </div>
       </div>
     </PageBody>
   );
+}
+
+function auditSummary(after: unknown) {
+  if (!after || typeof after !== "object") return "";
+  const a = after as Record<string, unknown>;
+  if (Array.isArray(a.changed)) return ` · changed ${a.changed.join(", ")}`;
+  if (typeof a.reason === "string") return ` · ${a.reason}`;
+  return "";
 }

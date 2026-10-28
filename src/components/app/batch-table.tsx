@@ -46,3 +46,31 @@ export function BatchTable({ rows, hrefBase, searchParams, showMerchant = true }
     />
   );
 }
+
+/** Card for an open batch: who, where, and how far along. */
+export function BatchCard({ batch, href, subtitle }: { batch: BatchRow; href: string; subtitle?: React.ReactNode }) {
+  const pct = batch.expected ? Math.round((batch.scanned / batch.expected) * 100) : 0;
+  return (
+    <Link
+      href={href}
+      className="group block rounded-lg border border-border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-mono text-[12.5px] font-medium text-muted group-hover:text-primary">{batch.code}</div>
+          <div className="mt-0.5 truncate text-[15px] font-semibold tracking-[-0.01em]">{batch.merchant?.name ?? "Warehouse receipt"}</div>
+          <div className="mt-0.5 truncate text-[12.5px] text-muted">{subtitle ?? batch.assignee?.name ?? "Unassigned"}</div>
+        </div>
+        <span className="tabular rounded-full bg-primary-soft px-2 py-0.5 text-[12px] font-semibold text-primary-soft-fg">{pct}%</span>
+      </div>
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-3">
+        <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-2 flex justify-between text-[12px] text-muted">
+        <span><span className="tabular font-medium text-fg">{batch.scanned}</span> / <span className="tabular">{batch.expected}</span> scanned</span>
+        <span className="tabular">{batch.pending} remaining{batch.unexpected ? ` · ${batch.unexpected} extra` : ""}</span>
+      </div>
+      <div className="mt-3 text-[11.5px] text-subtle">Opened {formatDateTime(batch.openedAt)}</div>
+    </Link>
+  );
+}

@@ -7,11 +7,11 @@ import { listOrders, type OrderRow } from "@/server/modules/orders/queries";
 import { formatDate, sp, type SearchParams } from "@/lib/utils";
 import { parsePage } from "@/lib/url";
 import { Button } from "@/components/ui/button";
-import { Tip } from "@/components/ui/overlays";
 import { EmptyState, PageBody, PageHeader } from "@/components/app/page";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { ClearFilters, ColumnToggle, FilterSelect, SearchInput, SelectionProvider, BulkBar } from "@/components/app/table-client";
 import { CurrencyDisplay } from "@/components/app/currency";
+import { OrderBulkActions } from "./bulk-actions";
 import { CUSTODY, CustodyBadge, ORDER_STATUS, OrderStatusBadge } from "@/components/app/status";
 
 export const metadata = { title: "Orders" };
@@ -80,13 +80,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         description="Every registered package across all merchants. Search by tracking code, barcode, recipient or phone."
         actions={
           <>
-            <Tip content="Bulk CSV / Excel import arrives in Phase 2">
-              <span>
-                <Button variant="secondary" disabled>
+            {hasPermission(actor.role, "orders.create") && (
+              <Button asChild variant="secondary">
+                <Link href="/orders/import">
                   <FileUp /> Import
-                </Button>
-              </span>
-            </Tip>
+                </Link>
+              </Button>
+            )}
             {hasPermission(actor.role, "orders.create") && (
               <Button asChild>
                 <Link href="/orders/new">
@@ -145,7 +145,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           }
         />
         <BulkBar>
-          <span className="text-[12.5px] text-white/60">Bulk dispatch & export arrive in Phases 4 and 7</span>
+          <OrderBulkActions canVoid={hasPermission(actor.role, "orders.edit")} />
         </BulkBar>
       </SelectionProvider>
     </PageBody>
