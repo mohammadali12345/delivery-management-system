@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# generated
+src/generated/
+
+# local database (embedded PostgreSQL data directory)
+.data/
+
+# env & secrets — never commit
+.env
+.env.*
+!.env.example
+
+# testing
+coverage/
+test-results/
+playwright-report/
+
+# logs & os
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# uploads
+uploads/
+
+*.tsbuildinfo

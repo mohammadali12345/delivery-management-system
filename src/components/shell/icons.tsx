@@ -1,0 +1,30 @@
+import {
+  ChartColumn,
+  Bike,
+  IdCard,
+  Landmark,
+  LayoutDashboard,
+  PackageOpen,
+  Package,
+  Settings,
+  Store,
+  Truck,
+  Undo2,
+  Warehouse,
+  type LucideIcon,
+} from "lucide-react";
+
+export const NAV_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  orders: Package,
+  pickup: PackageOpen,
+  warehouse: Warehouse,
+  dispatch: Truck,
+  drivers: Bike,
+  returns: Undo2,
+  merchants: Store,
+  accounting: Landmark,
+  reports: ChartColumn,
+  employees: IdCard,
+  settings: Settings,
+};

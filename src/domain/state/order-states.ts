@@ -1,0 +1,77 @@
+// The three independent order state machines. See docs/BUSINESS_RULES.md §2.
+import type {
+  CodStatus,
+  Custody,
+  MerchantFinStatus,
+  OrderStatus,
+  ReturnStage,
+} from "@/generated/prisma/enums";
+import { defineMachine } from "./machine";
+
+export const lifecycle = defineMachine<OrderStatus>("lifecycle", {
+  PENDING_VALIDATION: ["REGISTERED", "REJECTED"],
+  REJECTED: [],
+  REGISTERED: ["PICKED_UP", "VOIDED", "CANCELLED"],
+  VOIDED: [],
+  PICKED_UP: ["IN_WAREHOUSE", "CANCELLED"],
+  IN_WAREHOUSE: ["OUT_FOR_DELIVERY", "CANCELLED"],
+  OUT_FOR_DELIVERY: ["DELIVERED", "ATTEMPTED", "POSTPONED", "CANCELLED"],
+  ATTEMPTED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED"],
+  POSTPONED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED"],
+  DELIVERED: [],
+  CANCELLED: [],
+});
+
+export const returnStage = defineMachine<ReturnStage>("returnStage", {
+  NONE: ["RETURN_PENDING"],
+  RETURN_PENDING: ["RETURNING_TO_WAREHOUSE", "RECEIVED_AT_WAREHOUSE"],
+  RETURNING_TO_WAREHOUSE: ["RECEIVED_AT_WAREHOUSE"],
+  RECEIVED_AT_WAREHOUSE: ["READY_FOR_MERCHANT"],
+  READY_FOR_MERCHANT: ["RETURNED_TO_MERCHANT"],
+  RETURNED_TO_MERCHANT: ["CLOSED"],
+  CLOSED: [],
+});
+
+/** Custody changes only through verified scans / audited supervisor overrides. */
+export const custody = defineMachine<Custody>("custody", {
+  AT_MERCHANT: ["WITH_PICKUP_AGENT"],
+  WITH_PICKUP_AGENT: ["AT_WAREHOUSE", "MISSING", "AT_MERCHANT"],
+  AT_WAREHOUSE: ["WITH_DRIVER", "RETURNED_TO_MERCHANT", "MISSING"],
+  WITH_DRIVER: ["DELIVERED_TO_RECIPIENT", "AT_WAREHOUSE", "MISSING"],
+  MISSING: ["AT_WAREHOUSE", "WITH_PICKUP_AGENT", "WITH_DRIVER"],
+  DELIVERED_TO_RECIPIENT: [],
+  RETURNED_TO_MERCHANT: [],
+});
+
+export const merchantFinance = defineMachine<MerchantFinStatus>("merchantFinance", {
+  NOT_ELIGIBLE: ["ELIGIBLE"],
+  ELIGIBLE: ["IN_ADVANCE_DRAFT", "NOT_ELIGIBLE"],
+  IN_ADVANCE_DRAFT: ["ELIGIBLE", "ADVANCE_APPROVED"],
+  ADVANCE_APPROVED: ["ADVANCE_PAID", "ADJUSTMENT_PENDING"],
+  ADVANCE_PAID: ["ADJUSTMENT_PENDING"],
+  ADJUSTMENT_PENDING: ["ADJUSTED"],
+  ADJUSTED: [],
+});
+
+export const cod = defineMachine<CodStatus>("cod", {
+  NOT_COLLECTED: ["HELD_BY_DRIVER", "NOT_APPLICABLE"],
+  HELD_BY_DRIVER: ["SETTLED"],
+  SETTLED: [],
+  NOT_APPLICABLE: [],
+});
+
+/** Lifecycle statuses where an order is still "in the pipeline" (not final). */
+export const OPEN_STATUSES: OrderStatus[] = [
+  "PENDING_VALIDATION",
+  "REGISTERED",
+  "PICKED_UP",
+  "IN_WAREHOUSE",
+  "OUT_FOR_DELIVERY",
+  "ATTEMPTED",
+  "POSTPONED",
+];
+
+/** Core fields (COD, fee, merchant) may be edited freely only before warehouse receipt. */
+export function isCoreEditable(status: OrderStatus): boolean {
+  return status === "PENDING_VALIDATION" || status === "REGISTERED";
+}

@@ -1,0 +1,43 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getActor } from "@/server/auth/guard";
+import { lookupBarcode } from "@/server/modules/orders/queries";
+import { barcodeStatus, createOrder, previewFee } from "@/server/modules/orders/service";
+import { ORDER_STATUS_LABEL } from "@/lib/labels";
+
+export async function createOrderAction(input: Record<string, string>) {
+  const actor = await getActor();
+  const result = await createOrder(actor!, input);
+  if (result.ok) revalidatePath("/orders");
+  return result;
+}
+
+export async function previewFeeAction(p: { merchantId: string; zoneId: string; currency: "USD" | "LBP" }) {
+  return previewFee((await getActor())!, p);
+}
+
+export async function barcodeStatusAction(merchantId: string, barcode: string) {
+  return barcodeStatus((await getActor())!, merchantId, barcode);
+}
+
+/**
+ * Read-only barcode lookup used by the preview scan stations. It never changes
+ * custody or records a scan — that is Phase 3 (idempotent scan pipeline).
+ */
+export async function lookupAction(code: string) {
+  const actor = await getActor();
+  if (!actor) return { status: "error" as const, title: "Session expired — sign in again" };
+  const matches = await lookupBarcode(actor, code);
+  if (matches.length === 0) return { status: "error" as const, title: "Unknown barcode", detail: "No registered order matches this code" };
+  if (matches.length > 1) {
+    return { status: "warn" as const, title: `${matches.length} orders share this barcode`, detail: matches.map((m) => `${m.trackingCode} · ${m.merchant.name}`).join(", ") };
+  }
+  const o = matches[0]!;
+  return {
+    status: "ok" as const,
+    title: `${o.trackingCode} · ${o.customerName}`,
+    detail: `${o.merchant.name} → ${o.zone.name} · ${ORDER_STATUS_LABEL[o.status]}`,
+    href: `/orders/${o.id}`,
+  };
+}
