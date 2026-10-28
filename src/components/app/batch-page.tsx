@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
 import { PageBody, PageHeader } from "./page";
 import { BatchDetail } from "./batch-detail";
-import { BatchWorkspace, CloseBatchButton, RefreshExpectedButton, type WorkspaceItem } from "./batch-workspace";
+import { BatchLiveProvider, BatchWorkspace, CloseBatchButton, RefreshExpectedButton, type WorkspaceItem } from "./batch-workspace";
 
 export function canScanBatch(actor: Actor, batch: Pick<BatchFull, "type" | "assigneeId">) {
   const perm = scanPermission(batch.type);
@@ -52,7 +52,7 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
     scannedAt: i.scannedAt?.toISOString() ?? null,
   }));
 
-  return (
+  const page = (
     <PageBody className={live ? "max-w-[1400px]" : undefined}>
       <PageHeader
         title={<span className="font-mono">{batch.code}</span>}
@@ -62,21 +62,14 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
           live && (
             <>
               {kind === "PICKUP" && <RefreshExpectedButton batchId={batch.id} />}
-              <CloseBatchButton
-                batch={{ id: batch.id, code: batch.code, type: kind }}
-                progress={progress}
-                remaining={batch.items.filter((i) => i.result === "PENDING").map((i) => ({ trackingCode: i.order.trackingCode, customerName: i.order.customerName }))}
-              />
+              <CloseBatchButton batch={{ id: batch.id, code: batch.code, type: kind }} />
             </>
           )
         }
       />
       {live ? (
         <BatchWorkspace
-          key={batch.items.length}
           batch={{ id: batch.id, code: batch.code, type: kind }}
-          initialItems={items}
-          initialProgress={progress}
           initialRecent={batch.scanEvents.map((s) => ({
             id: s.id,
             code: s.rawCode,
@@ -91,5 +84,13 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
         <BatchDetail batch={batch} />
       )}
     </PageBody>
+  );
+  // Remount (fresh live state) when the server-side item list changes, e.g. after "Refresh expected".
+  return live ? (
+    <BatchLiveProvider key={batch.items.length} initialItems={items} initialProgress={progress}>
+      {page}
+    </BatchLiveProvider>
+  ) : (
+    page
   );
 }

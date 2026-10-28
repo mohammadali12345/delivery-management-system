@@ -261,9 +261,9 @@ export function DateRangeFilter({ defaultRange = "30d" }: { defaultRange?: strin
 /** Two date inputs bound to URL params (YYYY-MM-DD, business-day boundaries applied server-side). */
 export function DateInputsFilter({ fromParam = "from", toParam = "to", label = "Date" }: { fromParam?: string; toParam?: string; label?: string }) {
   const { params, set } = useUrlState();
-  const cls = "h-9 rounded-md border border-border bg-surface px-2.5 text-[13px] shadow-xs hover:border-border-strong focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-[var(--ring)]";
+  const cls = "h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2.5 text-[13px] shadow-xs hover:border-border-strong focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-[var(--ring)] sm:flex-none";
   return (
-    <div className="inline-flex items-center gap-1.5 text-[12.5px] text-muted" role="group" aria-label={`${label} range`}>
+    <div className="flex w-full items-center gap-1.5 text-[12.5px] text-muted sm:inline-flex sm:w-auto" role="group" aria-label={`${label} range`}>
       <span>{label}</span>
       <input type="date" aria-label={`${label} from`} className={cls} value={params.get(fromParam) ?? ""} onChange={(e) => set({ [fromParam]: e.target.value || null, page: null })} />
       <span aria-hidden>–</span>

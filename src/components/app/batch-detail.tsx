@@ -22,7 +22,7 @@ export function BatchDetail({ batch }: { batch: BatchFull }) {
   const expected = batch.items.filter((i) => i.expected).length;
   const open = batch.status === "OPEN";
   return (
-    <div className="grid gap-4 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 [&>*]:min-w-0">
       <div className="space-y-4 xl:col-span-2">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[

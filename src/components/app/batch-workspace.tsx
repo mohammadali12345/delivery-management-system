@@ -5,7 +5,7 @@
 // - every code gets a clientScanId; network failures are retried with the SAME id,
 //   so the server replays instead of recording twice
 // - the server response (not the client) is the source of truth for counts
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCheck, CircleCheck, CircleHelp, Clock, Loader2, RefreshCw, Search, Volume2, VolumeX, WifiOff } from "lucide-react";
@@ -89,22 +89,31 @@ function useSoundSetting() {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function BatchWorkspace({
-  batch,
-  initialItems,
-  initialRecent,
-  initialProgress,
-}: {
-  batch: { id: string; code: string; type: Kind };
-  initialItems: WorkspaceItem[];
-  initialRecent: ScanOutcome[];
-  initialProgress: BatchProgress;
-}) {
-  const router = useRouter();
-  const verbs = VERB[batch.type];
+type Live = {
+  items: Map<string, WorkspaceItem>;
+  setItems: React.Dispatch<React.SetStateAction<Map<string, WorkspaceItem>>>;
+  progress: BatchProgress;
+  setProgress: (p: BatchProgress) => void;
+};
+const LiveCtx = createContext<Live | null>(null);
+
+/** Live batch state shared by the scanning workspace and the header's close button. */
+export function BatchLiveProvider({ initialItems, initialProgress, children }: { initialItems: WorkspaceItem[]; initialProgress: BatchProgress; children: React.ReactNode }) {
   const [items, setItems] = useState(() => new Map(initialItems.map((i) => [i.orderId, i])));
-  const [recent, setRecent] = useState<ScanOutcome[]>(initialRecent);
   const [progress, setProgress] = useState(initialProgress);
+  const value = useMemo(() => ({ items, setItems, progress, setProgress }), [items, progress]);
+  return <LiveCtx.Provider value={value}>{children}</LiveCtx.Provider>;
+}
+function useLive() {
+  const live = useContext(LiveCtx);
+  if (!live) throw new Error("BatchLiveProvider missing");
+  return live;
+}
+
+export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; code: string; type: Kind }; initialRecent: ScanOutcome[] }) {
+  const verbs = VERB[batch.type];
+  const { items, setItems, progress, setProgress } = useLive();
+  const [recent, setRecent] = useState<ScanOutcome[]>(initialRecent);
   const [pending, setPending] = useState(0);
   const [offline, setOffline] = useState(false);
   const [sessionStats, setSessionStats] = useState({ ok: 0, problems: 0 });
@@ -148,7 +157,7 @@ export function BatchWorkspace({
       });
     }
     if (sound) beep(r.tone);
-  }, [sound]);
+  }, [sound, setItems, setProgress]);
 
   const fail = useCallback((code: string, message: string) => {
     const outcome: ScanOutcome = { id: newScanId(), code, status: "error", title: "Scan not recorded", detail: message, at: new Date() };
@@ -200,7 +209,7 @@ export function BatchWorkspace({
   const all = useMemo(() => [...items.values()], [items]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] [&>*]:min-w-0">
       <div className="min-w-0 space-y-4">
         <Card className="p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -378,8 +387,10 @@ function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceItem[]; ve
 }
 
 /** Review & close: shows what is still unscanned and requires a note if anything is. */
-export function CloseBatchButton({ batch, progress, remaining }: { batch: { id: string; code: string; type: Kind }; progress: BatchProgress; remaining: { trackingCode: string; customerName: string }[] }) {
+export function CloseBatchButton({ batch }: { batch: { id: string; code: string; type: Kind } }) {
   const router = useRouter();
+  const { items, progress } = useLive();
+  const remaining = [...items.values()].filter((i) => i.result === "PENDING");
   const verbs = VERB[batch.type];
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -433,7 +444,7 @@ export function CloseBatchButton({ batch, progress, remaining }: { batch: { id: 
               ))}
             </ul>
             <Label htmlFor="close-note">Note (required)</Label>
-            <Textarea id="close-note" className="mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Merchant could not find 2 parcels" />
+            <Textarea id="close-note" className="mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder={batch.type === "PICKUP" ? "e.g. Merchant could not find 2 parcels" : "e.g. Not in the handover bag — checked the van"} />
           </>
         )}
         <div className="mt-4 flex justify-end gap-2">

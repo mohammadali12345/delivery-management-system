@@ -58,7 +58,7 @@ export default async function WarehousePage({ searchParams }: { searchParams: Pr
           </div>
         </section>
       )}
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Awaiting dispatch by area" />
           {byZone.length ? (

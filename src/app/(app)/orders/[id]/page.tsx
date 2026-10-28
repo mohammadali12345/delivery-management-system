@@ -85,7 +85,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <div className="space-y-4 xl:col-span-2">
           <Card>
             <CardHeader title="Recipient & delivery" />

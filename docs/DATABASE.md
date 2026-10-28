@@ -1,8 +1,21 @@
 # Database Design
 
-> Status: **Phase 1 subset implemented** in `prisma/schema.prisma` plus the migration `prisma/migrations/*_integrity_guards`.
+> Status: **Phase 1 + Phase 2/3 subset implemented** in `prisma/schema.prisma` and three migrations: `*_init`, `*_integrity_guards` and `*_custody_scanning`.
 >
-> **Implemented tables:** users, sessions, driver_profiles, merchants, zones, fee_rules, settings, orders, order_events, batches, batch_items, scan_events, accounts, journal_entries, ledger_lines, audit_logs.
+> **Implemented tables:** users, sessions, driver_profiles, merchants, zones, fee_rules, settings, orders, order_events, **custody_events**, batches, batch_items, scan_events, **order_imports**, accounts, journal_entries, ledger_lines, audit_logs.
+>
+> **Added in Phase 2 + 3 (`*_custody_scanning`):**
+> - **`custody_events`** (append-only): orderId, from/to custody, from/to holder, actor, batch, scanEventId (unique), reason, `txId` (default `txid_current()`).
+> - **`order_imports`:** idempotency key (unique), file name, merchant, row and created counts, created by.
+> - **`orders`:** `importId`.
+> - **`batches`:** `closedById`, `closeNote`, `receivedInId` (pickup → the receipt that verified it).
+> - **`scan_events`:** `message` (the explanation shown to the scanner, replayed on retry); new result `AMBIGUOUS`.
+> - **Guards:**
+>   - `orders_custody_guard` trigger: allowed custody transitions only, and only with a custody event written in the same transaction.
+>   - `custody_events` append-only trigger.
+>   - Partial unique index: one OPEN pickup batch per merchant.
+>   - CHECK constraints: pickup batches have a merchant; OPEN ⇔ `closedAt IS NULL`; `receivedInId` only on pickups.
+> - **Backfill:** existing orders received an initial custody history so that "latest custody event = current custody" holds for every order.
 >
 > **Planned later:** DeliveryAttempt, WhatsAppAction, MessageTemplate, ExchangeRate, MerchantAdvance (+ items and payments), FinancialAdjustment (+ allocations), DriverSettlement (+ items and cash receipts), Attachment.
 >
@@ -114,13 +127,16 @@ erDiagram
 | Money sanity | `CHECK (cod_amount >= 0)`, `CHECK (delivery_fee >= 0)`, `CHECK (amount > 0)` on payments/allocations |
 | Merchant users | `CHECK ((role = 'MERCHANT') = (merchant_id IS NOT NULL))` |
 | One open settlement per driver | partial unique `(driver_id) WHERE status = 'OPEN'` (raw SQL migration) |
-| Append-only | `BEFORE UPDATE OR DELETE` trigger raising an exception on `journal_entries`, `ledger_lines`, `order_events`, `audit_logs`, `scan_events` |
+| Append-only | `BEFORE UPDATE OR DELETE` trigger raising an exception on `journal_entries`, `ledger_lines`, `order_events`, `audit_logs`, `scan_events`, `custody_events` |
+| Custody integrity | `orders_custody_guard` (BEFORE UPDATE OF custody, custodyHolderId): transition must be allowed by `custody_transition_allowed()` and a `custody_events` row with the same `txId`, from-state, to-state and holder must exist |
+| One open pickup per merchant | partial unique `batches(merchantId) WHERE type='PICKUP' AND status='OPEN'` |
+| Import idempotency | `UNIQUE (idempotency_key)` on `order_imports` |
 | Balanced journals | deferred constraint trigger: Σ amount per (journal, currency) = 0 |
 | Hot paths | `orders(merchant_id, status, created_at DESC)`, `orders(custody, custody_holder_id)`, `orders(zone_id, status)`, `orders(phone)`, `ledger_lines(account_id, journal_id)`, `batch_items(batch_id, result)`, `delivery_attempts(driver_id, at)` |
 
 ## 5. Concurrency
 
-- Scans & state changes: `SELECT … FOR UPDATE` on the order row inside the transaction; state machine validated after the lock.
+- Scans & state changes: `SELECT … FOR UPDATE` on the order row inside the transaction; state machine validated after the lock. **(Implemented.)** Scans also take `FOR SHARE` on the batch, and closing takes `FOR UPDATE`, so a close never interleaves with an in-flight scan. Batch codes are generated under a transaction-scoped advisory lock per prefix and day.
 - Advance approval/payment, settlement confirmation: lock the advance/settlement row; check status; post journal with idempotency key — a racing duplicate fails on the unique constraint and returns the existing result.
 - Non-critical edits (order address etc.): optimistic `version` check → "This order was changed by someone else, reload".
 

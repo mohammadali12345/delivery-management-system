@@ -198,3 +198,17 @@ Why not Vercel + managed DB: Vercel's free tier forbids commercial use, and mana
 | Scan stations | Phase 1 runs them in **lookup mode**: real barcode resolution, nothing recorded | The recorded idempotent pipeline is Phase 3; no fake custody changes |
 | Ledger | `postJournal` handles races with a unique key plus a payload hash. The DB re-checks balance at commit with a deferred constraint trigger | Defence in depth: holds even if a future code path bypasses the service |
 | Quick-add form | Client-only render (`next/dynamic`, `ssr:false`) | Reads the remembered merchant/area from browser storage without hydration mismatches |
+
+## 10. Phase 2 + 3 implementation notes
+
+| Topic | Decision | Why |
+|---|---|---|
+| Custody enforcement | Every change goes through `moveCustody()` (`src/server/modules/custody/custody.ts`), which writes a `custody_events` row before updating the order. A DB trigger refuses any custody or holder change without a matching event in the same transaction (`txid_current()`), and refuses forbidden transitions | Custody is the basis of inventory and of merchant-advance eligibility, so it must hold even if a future code path or a manual SQL edit skips the service |
+| Scan engine | One `recordScan()` (`src/server/modules/scanning/engine.ts`) with a handler per batch type (`pickup-handler.ts`, `receipt-handler.ts`). The engine does auth, idempotent replay, the batch share-lock, the ScanEvent row and the transaction; handlers resolve the code, lock the order and decide | Dispatch, return receipt and merchant handover will be new handlers, not new pipelines |
+| Idempotency | The client creates a scan id per code (works on plain-http LAN devices) and retries network failures with the same id. The server replays the stored result; a racing duplicate hits the unique key and is replayed too | Unreliable warehouse Wi-Fi must never double-move a package |
+| Concurrency | `SELECT … FOR UPDATE` on the order; `FOR SHARE` on the batch while scanning, `FOR UPDATE` when closing | Simultaneous scans serialise; a close never interleaves with an in-flight scan |
+| Scanner UI | The input is never disabled. Codes are queued and sent in order; counts come from the server response. Sound can be muted (per device). The close dialog reads the same live state | Wedge scanners type faster than a round trip; disabling the input would drop characters |
+| Barcode resolution | Pickup resolves only within the batch's merchant. Receipts prefer expected orders. Anything still ambiguous is refused (`AMBIGUOUS`) and the tracking code is asked for | Never attach a package to the wrong merchant silently (scenario E) |
+| Missing packages | Custody `MISSING` keeps the last holder. Resolution is a scan in any receipt (an "exceptions receipt" exists for this) | Accountability without a separate override workflow; manual found/lost overrides are left for later |
+| Import | Own RFC 4180 CSV parser (`src/lib/csv.ts`) plus `read-excel-file` for `.xlsx`. Validated twice (preview and commit, both server-side). Committed in one transaction with an idempotency key | No large spreadsheet dependency; the client preview is never trusted |
+| Server-action body size | `experimental.serverActions.bodySizeLimit = 3mb` | Imports up to 2 MB are uploaded through a server action |

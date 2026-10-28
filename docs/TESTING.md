@@ -14,27 +14,56 @@ npm run check
 - If the embedded server is not already running, the tests start it and stop it afterwards.
 - Test files run sequentially because they share one database.
 
-## Suites (Phase 1)
+## Suites
 
 | File | Kind | What it proves |
 |---|---|---|
 | `tests/unit/domain.test.ts` | Unit (no I/O) | Decimal money with no floating-point drift; USD/LBP can never be mixed; strict amount parsing per currency; Lebanese phone normalisation without mangling foreign numbers; fee-rule priority and effective dates; lifecycle / custody / finance state machines; permission matrix (drivers and merchants can't touch money; only the Super Admin and Accountant can post to the ledger) |
 | `tests/integration/ledger.test.ts` | Integration (real PostgreSQL) | Balanced posting; derived balances; app-level rejection of unbalanced, cross-currency, single-line, zero and sub-cent journals; idempotent replays; key-reuse conflicts; **8 concurrent duplicate posts produce exactly one journal**; database refuses UPDATE/DELETE on posted entries; database rejects unbalanced journals and currency mismatches **even when the service is bypassed**; reversals (once only, never of a reversal, reason required) |
+| `tests/unit/csv.test.ts` | Unit | CSV reader: quoted fields, escaped quotes, CRLF, BOM, `;` and tab delimiters; CSV writer round-trips and neutralises spreadsheet formulas (`=cmd()` → `'=cmd()`) |
+| `tests/integration/scanning.test.ts` | Integration | Pickup → warehouse workflow **scenarios A–G** (table below); one open pickup per merchant, including two racing creations; unknown and wrong-merchant codes logged without moving anything; database refuses custody changes that bypass the custody service, forbidden transitions and deletion of custody history |
+| `tests/integration/order-management.test.ts` | Integration | Editing before pickup (optimistic lock, audit, timeline); after pickup, identity fields locked and amount changes need ops permission + reason; void only before collection (removed from open pickup lists); validate / reject; CSV import preview with row-level errors (invalid phone, duplicates in file, already registered, unknown area), import committed **once** per idempotency key, merchants resolved per row and never mixed; real `.xlsx` file parsed; import refused without `orders.create` |
 | `tests/integration/orders.test.ts` | Integration | Order registration (tracking codes, E.164 phones, fee snapshot, timeline event); changing the default fee never alters existing orders; per-merchant barcode uniqueness; validation messages; fee override needs financial permission; merchants, drivers and accountants cannot register orders; order history is append-only; **merchant data isolation** (scenario 13); driver and pickup scoping; Argon2 hashing; user-admin rules |
 
-## Latest results (2026-10-28)
+### Workflow scenarios A–G (`tests/integration/scanning.test.ts`)
+
+| Scenario | What the test does | Result |
+|---|---|---|
+| A | 100 registered orders, pickup scans 98, closes with a note | 98 `WITH_PICKUP_AGENT` (held by the pickup employee), 2 stay `REGISTERED` / `AT_MERCHANT` and are marked "not scanned"; closing without a note is refused; scans after close are refused; the next pickup expects exactly the 2; merchant finance stays `NOT_ELIGIBLE` |
+| B | Warehouse receives 97 of the 98 | 97 `AT_WAREHOUSE` / `IN_WAREHOUSE` / `ELIGIBLE`; the 98th becomes `MISSING` (last holder kept); a never-collected package is rejected; the same pickup cannot be received twice; found later through an exceptions receipt; no journal entries anywhere |
+| C | Same barcode scanned twice, and a retried request | Second scan = `DUPLICATE`, still exactly one pickup custody movement; a retry with the same scan id replays the original result; reusing a scan id for another code is refused |
+| D | 10 simultaneous scans of one package (two employees); 4 simultaneous receipt scans in two receipts | Exactly one accepted, the rest `DUPLICATE` / refused; exactly one custody event |
+| E | Merchants A and B use the same barcodes | Pickup resolves only within the batch's merchant; each receipt resolves to the order it expects; a receipt expecting neither returns `AMBIGUOUS` and moves nothing; the tracking code resolves it |
+| F | Pickup, data-entry and driver users attempt warehouse scans; a pickup employee scans into a colleague's batch | `ForbiddenError` from the backend; no scan event, no custody change |
+| G | Mixed workflow then integrity check | Latest custody event equals current custody and holder for every order; every status is compatible with its custody; every custody movement has a timeline entry |
+
+## Latest results (2026-10-28, Phase 2 + 3)
 
 | Check | Result |
 |---|---|
-| `npm run test` | **44 / 44 passed** (3 files) |
+| `npm run test` | **66 / 66 passed** (6 files) |
 | `npm run typecheck` | Pass, no errors |
 | `npm run lint` | Pass, no errors or warnings |
-| `npm run build` (production) | Pass, 41 routes |
+| `npm run build` (production) | Pass, 46 routes |
 | Migrations on a clean database | Pass (the test setup drops the schema and applies all migrations on every run) |
-| Route/role smoke test | Pass: 38 routes × 8 roles. No 5xx and no error pages. Every access outcome matches the permission matrix |
+| `prisma migrate status` (dev database) | 3 migrations, schema up to date |
+| Route/role smoke test | Pass: 46 routes × 8 roles. No 5xx and no error pages. The new routes (import, edit, export, receipts, inventory views) are checked automatically against the permission matrix: 0 mismatches |
+| Dev data integrity | 641 seeded orders: 0 without custody history, 0 where the latest custody event disagrees with the order |
 | Browser checks (built-in browser) | Pass. Details below |
 
-The browser checks covered:
+Phase 2 + 3 browser walkthrough (signed in as the operations manager):
+- created 3 orders with the quick-add form (Ctrl+Enter, merchant and area remembered);
+- opened pickup batch PK-20261028-008 from the dialog (3 expected) and sent five scans back-to-back: collected, duplicate, unknown code, another merchant's barcode (wrong merchant), collected by lower-case tracking code. All were recorded in order;
+- Review & close required a note for the package left behind; the batch closed with 2 collected and 1 not scanned;
+- opened receipt WR-20261028-001 for two pickup batches (3 expected), received 2, the never-collected package was rejected, closed with a note; the unscanned package appeared under **Missing** with its last holder;
+- inventory tabs, receiving history and the order page (custody panel, custody history, scan history, handovers, timeline, audit history);
+- no horizontal overflow at 375 px and 768 px on the pickup, receipt, inventory, import, order detail and order edit pages. Three overflows were found and fixed.
+
+Two bugs were found in the browser and fixed:
+1. The close dialog showed the counts from page load, not the live scan state.
+2. Detail-page grids could grow wider than a phone screen.
+
+Phase 1 browser checks covered:
 - login, wrong-password error and logout;
 - the dashboard loading seeded data;
 - quick-add order creation, including the Ctrl+Enter shortcut, remembered merchant and area, and the live duplicate-barcode warning;
@@ -47,6 +76,7 @@ The role smoke test is a development script, not part of `npm run test`. It need
 
 ## Not yet covered
 
-- Playwright E2E suite (Phase 8).
-- Scan-pipeline concurrency (scenario 19). That pipeline is built in Phase 3.
+- Playwright E2E suite (Phase 8). The browser walkthrough above was manual (driven through the built-in browser), and the screenshots could not be used because the pane was hidden; layout was verified by measurement.
+- Physical USB/Bluetooth scanners. Scanners in keyboard mode type the code and Enter, which is exactly what the walkthrough simulated, but no real hardware was used.
+- Excel files from real merchants (only a generated `.xlsx` is tested).
 - Financial workflow scenarios 4–12 and 16–18. Those workflows are built in Phase 5, once the policies are confirmed.

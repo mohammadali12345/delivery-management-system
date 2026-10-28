@@ -1,6 +1,6 @@
 # Business Rules, Workflow & State Machines
 
-> Status: **Phase 0 proposal — awaiting approval.** Items marked ❓ depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+> Status: **§2.2 custody, §3.1 registration, §3.2 pickup and §3.3 warehouse receiving are implemented (Phase 2 + 3)** — see the "Implemented" notes in those sections. Dispatch, delivery, returns and every financial rule remain proposals. Items marked ❓ depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## 1. End-to-end operational workflow
 
@@ -99,6 +99,13 @@ any non-terminal ──handover mismatch──▶ MISSING  (review queue; resolv
 - Only scan events (or a supervisor's audited manual override with reason) change custody.
 - "In transit to warehouse" = `WITH_PICKUP_AGENT` after the pickup batch is closed.
 
+**Implemented (Phase 3):**
+- Every movement writes an append-only `custody_events` row: from/to state, previous and new holder, actor, batch, scan, reason.
+- The database enforces this independently of the app. A trigger on `orders` refuses any change of `custody` or `custodyHolderId` that is not an allowed transition, or that has no matching custody event written in the same transaction.
+- A package that goes `MISSING` keeps its last holder (the pickup employee), so the missing queue shows who was last responsible.
+- Inventory and "in warehouse" counts come from custody, never from lifecycle status alone.
+- Supervisor manual overrides (mark found / lost without a scan) are **not built yet**. Today a missing package is resolved by scanning it in any warehouse receipt.
+
 ### 2.3 Financial
 
 **Merchant side (`merchantFinStatus`)**
@@ -126,16 +133,64 @@ NOT_COLLECTED → NOT_APPLICABLE (cancelled)
 - Duplicate detection on save (same merchant + barcode) and soft warning on same merchant + phone + amount within 48h.
 - Editable freely while `REGISTERED`. After `IN_WAREHOUSE`: COD/fee changes require Ops Manager + reason; after advance approval, a COD change automatically creates a financial adjustment.
 
+**Implemented (Phase 2):**
+- **Contact and delivery details** (name, phones, address, area, city, notes, reference) can be edited by data entry and ops until the order is final.
+- **Merchant, barcode and currency** can change only before pickup (`REGISTERED` / `PENDING_VALIDATION`, still at the merchant). The merchant cannot change while the order is expected in an open pickup batch.
+- **COD amount and fee override:** editable freely before pickup. After collection they need `orders.edit_financial` (ops / super admin) and a written reason, and only while `merchantFinStatus` is `NOT_ELIGIBLE` or `ELIGIBLE`. Once an advance is drafted they are locked, because that will need a financial adjustment (Phase 5).
+- The fee is re-resolved when the merchant, area or currency changes before pickup. After pickup the snapshotted fee stays unless explicitly overridden.
+- Every edit uses an optimistic `version` check ("changed by someone else — reload"), writes a before/after audit entry and adds a timeline event.
+- **Void:** only `REGISTERED` orders still at the merchant, with a reason. The order is removed from any open pickup list. No accounting effect, because nothing was collected or advanced.
+- **Validate / reject** for `PENDING_VALIDATION` orders; a rejection needs a reason.
+- **Bulk import (CSV / XLSX):**
+  - Columns are recognised by name (English, and some Arabic headers). Limits: 1,000 rows and 2 MB.
+  - Every row is validated with the same rules as manual entry. Duplicates are caught both within the file and against existing orders.
+  - The file is validated again on the server at commit. Only valid rows are created; the rest are reported and skipped.
+  - An idempotency key prevents a double submit from importing twice.
+  - Imported orders have source `IMPORT` and link to an `order_imports` record.
+- **Bulk actions on the order list:** CSV export of the selection (formula-safe) and bulk void, which skips anything already collected.
+
 ### 3.2 Pickup
 - A pickup batch = one merchant, one pickup employee, the list of expected orders (all `REGISTERED` orders for that merchant by default, editable).
 - Scans: `OK`, `DUPLICATE` (idempotent, no state change), `UNKNOWN` (logged with raw code), `WRONG_MERCHANT`.
 - Closing the batch shows Expected / Scanned / Missing; the employee must review missing items and confirm. Missing orders stay `REGISTERED` at the merchant for the next pickup.
 - **A pickup scan never makes an order eligible for advance.**
 
+**Implemented (Phase 3):**
+- **One open pickup batch per merchant.** This is enforced by a partial unique index, so an order can never be expected in two open pickups.
+- Opening a batch requires a merchant and an assignee who is an active pickup employee. Pickup employees can open, scan and close only their own batches. "Refresh expected" adds orders registered after the batch was opened.
+- **Scan results:**
+  - `OK`: expected order → collected.
+  - `NOT_EXPECTED`: a registered order of this merchant that was not on the list → collected and added.
+  - `DUPLICATE`: already scanned in this batch; nothing changes.
+  - `WRONG_MERCHANT`: the code belongs only to another merchant; nothing changes.
+  - `UNKNOWN`: not registered; logged with the raw code, nothing changes.
+  - `INVALID_STATE`: e.g. awaiting validation, voided, or already collected elsewhere.
+  - `AMBIGUOUS`: the code matches several orders; scan the tracking label.
+- Codes are resolved **only within the batch's merchant**, so another merchant's identical barcode is never picked up silently.
+- Accepted scans set custody `WITH_PICKUP_AGENT` (holder = the assigned pickup employee) and lifecycle `PICKED_UP`, and record `pickupAgentId` and `pickedUpAt`.
+- **Closing** shows Expected / Collected / Not scanned and requires a note when anything was not scanned. Unscanned items are marked "not scanned" on the batch; they stay at the merchant and are expected again next time. A batch where nothing was collected is recorded as `CANCELLED`. Closed batches never reopen.
+
 ### 3.3 Warehouse receiving
 - A receipt session links to one or more closed pickup batches; expected = orders `WITH_PICKUP_AGENT` from those batches.
 - Results: received, missing (expected but not scanned at close → `MISSING`, review queue), unexpected (scanned but not in the batches → flagged, still received if state allows), duplicate.
 - Receiving sets custody `AT_WAREHOUSE`, status `IN_WAREHOUSE`, `merchantFinStatus = ELIGIBLE`.
+
+**Implemented (Phase 3):**
+- **Opening a receipt:** a receipt is opened for one or more **closed** pickup batches. Each pickup batch can be taken into only one receipt.
+  - Expected = every package those batches collected that is still `WITH_PICKUP_AGENT`.
+  - A receipt with no batches is an **exceptions receipt**: for found or stray packages, where everything is "not expected".
+- **Resolving codes:** expected orders are preferred. A barcode shared by several merchants is resolved only if exactly one of them is expected; otherwise the result is `AMBIGUOUS` and nothing moves.
+- **What is rejected:** a package with no pickup scan (`AT_MERCHANT`), or one already in the warehouse, is rejected with an explanation.
+- **Accepted scans:**
+  - Custody becomes `AT_WAREHOUSE` (no holder), lifecycle `IN_WAREHOUSE`, `receivedAt` is recorded and `merchantFinStatus` goes `NOT_ELIGIBLE → ELIGIBLE`.
+  - **This is an eligibility flag only. Nothing is calculated, approved, paid or posted to the ledger** (advances wait for OPEN_QUESTIONS #1–#8).
+  - Scanning a `MISSING` package records it as **found**.
+- **Closing** requires a note when anything was not received. Unreceived packages become custody `MISSING` and enter the missing-packages queue.
+- **Scanning engine (all flows):**
+  - Every scan carries a client scan id; a retry with the same id replays the stored result instead of recording again.
+  - The order row is locked (`SELECT ... FOR UPDATE`), so simultaneous scans serialise and the second one is a `DUPLICATE`.
+  - Scans share-lock the batch, so a close waits for in-flight scans.
+  - Every scan is kept, including failures.
 
 ### 3.4 Dispatch
 - Dispatch batch = one driver, a set of `AT_WAREHOUSE` orders (filter by area/merchant, bulk select).

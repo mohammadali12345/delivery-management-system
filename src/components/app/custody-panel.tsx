@@ -78,8 +78,17 @@ export function CustodyPanel({ order }: { order: Order }) {
                 <span className="ms-auto tabular text-[12px] text-subtle">{formatDateTime(e.createdAt)}</span>
               </div>
               <div className="mt-1 text-[12.5px] text-muted">
-                {e.reason} · by {e.actor.name}
-                {e.batch && <> · <BatchLink batch={e.batch} /></>}
+                {e.batch && e.reason.includes(e.batch.code) ? (
+                  <>
+                    {e.reason.replace(` · ${e.batch.code}`, "")} · <BatchLink batch={e.batch} />
+                  </>
+                ) : (
+                  <>
+                    {e.reason}
+                    {e.batch && <> · <BatchLink batch={e.batch} /></>}
+                  </>
+                )}{" "}
+                · by {e.actor.name}
               </div>
             </li>
           ))}
