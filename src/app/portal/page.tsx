@@ -30,7 +30,7 @@ export default async function PortalHome() {
         <StatCard index={2} label="In warehouse" value={c(["PICKED_UP", "IN_WAREHOUSE"])} icon={Warehouse} tone="info" />
         <StatCard index={3} label="Out for delivery" value={c(["OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"])} icon={Truck} tone="primary" />
         <StatCard index={4} label="Delivered" value={c(["DELIVERED"])} icon={CircleCheck} tone="success" />
-        <StatCard index={5} label="Cancelled" value={c(["CANCELLED"])} icon={Undo2} tone="danger" />
+        <StatCard index={5} label="Cancelled" value={c(["CANCELLED"])} icon={Undo2} tone="danger" href="/portal/returns" />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -54,7 +54,7 @@ export default async function PortalHome() {
           title="Your money"
           description="COD value of active and delivered orders"
           rows={[{ label: "Total COD", totals: cod.map((x) => ({ currency: x.currency, amount: x._sum.codAmount?.toFixed(2) ?? "0" })) }]}
-          footer="Advance payments and statements will appear here once accounting goes live (Phase 5–6)."
+          footer={<Link href="/portal/statements" className="hover:text-fg">Advances, payments and your balance → Statements</Link>}
         />
       </div>
     </>

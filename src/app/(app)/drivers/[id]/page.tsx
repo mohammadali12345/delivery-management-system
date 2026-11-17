@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote, CircleCheck, Gauge, Truck } from "lucide-react";
 import { tryNormalizePhone } from "@/domain/phone";
+import { waLink } from "@/domain/whatsapp";
+import { WhatsAppButton } from "@/components/app/whatsapp";
 import { requirePermission } from "@/server/auth/guard";
 import { listDrivers } from "@/server/modules/drivers/queries";
 import { listOrders } from "@/server/modules/orders/queries";
@@ -32,7 +34,11 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
 
   return (
     <PageBody>
-      <PageHeader title={driver.name} description={`${driver.driverProfile?.vehicle ?? "Vehicle not set"} · ${driver.driverProfile?.plateNumber ?? "no plate"}`} />
+      <PageHeader
+        title={driver.name}
+        description={`${driver.driverProfile?.vehicle ?? "Vehicle not set"} · ${driver.driverProfile?.plateNumber ?? "no plate"}`}
+        actions={<WhatsAppButton targets={driver.phone && waLink(driver.phone) ? [{ label: "Chat", href: waLink(driver.phone)!, template: "driverChat" }] : []} entity={{ type: "User", id: driver.id }} />}
+      />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard index={0} label="Carrying now" value={driver.activeLoad} icon={Truck} tone="primary" />
         <StatCard index={1} label="Delivered (30 days)" value={driver.delivered30} icon={CircleCheck} tone="success" />

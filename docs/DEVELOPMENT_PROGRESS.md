@@ -12,7 +12,16 @@ _Last updated: 2026-11-17 (Phase 4)_
 | **3 — Pickup & warehouse** | ✅ **Implemented and verified** (recorded scans, custody tracking, pickup batches, warehouse receipts, inventory, missing queue) |
 | **4 — Dispatch, drivers & returns** | ✅ **Implemented and verified** (dispatch runs, loading scans, manifests, driver delivery actions, cancellations, return check-in, merchant handover) |
 | **5 — Accounting** | 🟡 **Infrastructure implemented and tested; posting money switched off** until OPEN_QUESTIONS #1–#8 are confirmed (see below) |
-| 6–8 | ⚪ Not started |
+| **6 — Merchant portal & WhatsApp** | ✅ **Implemented and verified** |
+| 7–8 | ⚪ Not started |
+
+## Phase 6 — what is done
+
+- **Merchant portal** (`/portal`): overview, my orders (search, status and date filters), order page, **returns** (on the way back / returned), **statements** (ledger statement per currency, approved advances with payments, approved adjustments). Mobile-friendly; verified at 375 px.
+- **Server-side isolation**: portal data comes from `src/server/modules/portal/queries.ts`, scoped to the signed-in merchant and selecting only merchant-safe fields. Drafts, pending or rejected adjustments, staff names, custody holders and internal notes are never sent. Tested.
+- **Merchant-safe tracking**: the order history shown to merchants is a curated, plain-language list (`src/domain/merchant-tracking.ts`). Reassignments, finance steps, cancellation requests and free-text notes are hidden; a driver's failed-attempt reason is shown only as the fixed phrase they picked.
+- **WhatsApp click-to-chat** (no paid API): prepared messages via `wa.me` links, Lebanese numbers normalised (`03 123 456` → `9613123456`, foreign numbers kept). Order page: customer (confirm address / time, second phone), merchant update, driver. Driver page and merchant page (including "returns ready"). Driver app: "on my way" / "missed you" messages. Opening a chat is recorded in the audit log as `whatsapp.initiated`; nothing is ever marked as sent.
+- Merchant portal accounts are created by staff from Employees (role Merchant, linked to the merchant).
 
 ## Phase 5 — what is done (posting switched off)
 
@@ -212,7 +221,7 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
 | 3. Pickup & warehouse | Batch creation, idempotent recorded scans, receipt verification, missing/unexpected handling, scan concurrency tests | ✅ |
 | 4. Dispatch & drivers | Dispatch batches, loading scans (new scan handler), manifests (print / PDF), driver delivery actions, attempts, returns back to warehouse and to the merchant | ✅ |
 | 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements | 🟡 Infrastructure done; posting waits for OPEN_QUESTIONS #1–#8 |
-| 6. Merchant portal & WhatsApp | Statements, merchant order creation, wa.me templates with "initiated" tracking | |
+| 6. Merchant portal & WhatsApp | Statements, returns, merchant-safe tracking, wa.me templates with "initiated" tracking | ✅ (merchant self-service order creation not built — OPEN_QUESTIONS #14 recommends phase 2) |
 | 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | |
 | 8. QA & deployment | Playwright E2E, performance, VPS deployment with backups (**only with explicit approval**) | |
 

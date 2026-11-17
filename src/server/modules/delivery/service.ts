@@ -261,7 +261,7 @@ export async function cancelOrder(actor: Actor, raw: z.input<typeof CancelSchema
       },
     });
     if (fin === "ADJUSTMENT_PENDING") {
-      await tx.orderEvent.create({ data: { orderId: locked.id, type: "ADJUSTMENT_PENDING", dimension: "financial", fromState: locked.merchantFinStatus, toState: fin, note: "Merchant was already advanced for this order — accounting must review an adjustment (nothing reversed automatically)", actorId: actor.id } });
+      await tx.orderEvent.create({ data: { orderId: locked.id, type: "ADJUSTMENT_PENDING", dimension: "finance", fromState: locked.merchantFinStatus, toState: fin, note: "Merchant was already advanced for this order — accounting must review an adjustment (nothing reversed automatically)", actorId: actor.id } });
     }
     await audit({ actorId: actor.id, action: "order.cancel", entityType: "Order", entityId: locked.id, before: { status: locked.status, merchantFinStatus: locked.merchantFinStatus, request: order.cancelRequestReason }, after: { status: "CANCELLED", returnStage: stage, merchantFinStatus: fin, reason: input.reason } }, tx);
     return { trackingCode: order.trackingCode, returnStage: stage, merchantFinStatus: fin };

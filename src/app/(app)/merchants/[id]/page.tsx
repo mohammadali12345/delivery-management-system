@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { BookOpenCheck, CircleCheck, Clock, Mail, MapPin, Package, Pencil, Phone, Undo2 } from "lucide-react";
 import { hasPermission } from "@/domain/permissions";
 import { tryNormalizePhone } from "@/domain/phone";
+import { waLink, WA_TEMPLATES } from "@/domain/whatsapp";
+import { WhatsAppButton, type WaTarget } from "@/components/app/whatsapp";
+import { getCompany } from "@/server/modules/settings/service";
 import { requirePermission } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { merchantFinancials } from "@/server/modules/merchants/service";
@@ -33,6 +36,10 @@ export default async function MerchantPage({ params, searchParams }: { params: P
   const merchant = await db.merchant.findUnique({ where: { id }, include: { zone: true, users: { select: { id: true, name: true, email: true, isActive: true } } } });
   if (!merchant) notFound();
 
+  const [returnsReady, company] = await Promise.all([
+    db.order.count({ where: { merchantId: id, status: "CANCELLED", custody: "AT_WAREHOUSE", returnStage: { in: ["RECEIVED_AT_WAREHOUSE", "READY_FOR_MERCHANT"] } } }),
+    getCompany(),
+  ]);
   const [byStatus, fin, advances] = await Promise.all([
     db.order.groupBy({ by: ["status"], where: { merchantId: id }, _count: true }),
     merchantFinancials(id),
@@ -55,11 +62,20 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         }
         description={`Merchant since ${formatDate(merchant.createdAt)} · default currency ${merchant.defaultCurrency}`}
         actions={
-          hasPermission(actor.role, "merchants.manage") && (
-            <Button asChild variant="secondary">
-              <Link href={`${base}/edit`}><Pencil /> Edit</Link>
-            </Button>
-          )
+          <>
+            <WhatsAppButton
+              entity={{ type: "Merchant", id: merchant.id }}
+              targets={[
+                ...(returnsReady ? [{ label: `Returns ready (${returnsReady})`, href: waLink(merchant.phone, WA_TEMPLATES.merchantReturnsReady(merchant.name, returnsReady, company.name)), template: "merchantReturnsReady" }] : []),
+                { label: "Chat", href: waLink(merchant.phone), template: "merchantChat" },
+              ].filter((t): t is WaTarget => !!t.href)}
+            />
+            {hasPermission(actor.role, "merchants.manage") && (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/edit`}><Pencil /> Edit</Link>
+              </Button>
+            )}
+          </>
         }
       />
 

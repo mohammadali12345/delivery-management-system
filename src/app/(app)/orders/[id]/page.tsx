@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CircleAlert, MapPin, MessageCircle, Phone, Printer, Store, Truck } from "lucide-react";
+import { CircleAlert, MapPin, Phone, Printer, Store, Truck } from "lucide-react";
 import { formatMoney, toDecimal } from "@/domain/money";
 import { tryNormalizePhone } from "@/domain/phone";
 import { waLink, WA_TEMPLATES } from "@/domain/whatsapp";
@@ -20,7 +20,8 @@ import { CustodyPanel } from "@/components/app/custody-panel";
 import { editPolicy } from "@/server/modules/orders/edit";
 import { OrderActions } from "./order-actions";
 import { CancelActions } from "./delivery-actions";
-import { BATCH_TYPE_LABEL, batchHref } from "@/lib/labels";
+import { BATCH_TYPE_LABEL, batchHref, ORDER_STATUS_LABEL } from "@/lib/labels";
+import { WhatsAppButton, type WaTarget } from "@/components/app/whatsapp";
 
 export const metadata = { title: "Order details" };
 
@@ -36,7 +37,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const canEdit = editPolicy(actor, order).canEdit;
   const [auditTrail, company] = await Promise.all([hasPermission(actor.role, "audit.view") ? orderAuditTrail(order.id) : null, getCompany()]);
   const canCancel = hasPermission(actor.role, "orders.cancel") && ["IN_WAREHOUSE", "OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"].includes(order.status);
-  const wa = waLink(order.phone, WA_TEMPLATES.confirmDelivery({ ...order, merchantName: order.merchant.name }, company.name));
+  const info = { ...order, merchantName: order.merchant.name };
+  const waTargets = [
+    { label: "Customer — confirm address and time", href: waLink(order.phone, WA_TEMPLATES.confirmDelivery(info, company.name)), template: "confirmDelivery" },
+    ...(order.phoneAlt ? [{ label: "Customer (second phone)", href: waLink(order.phoneAlt, WA_TEMPLATES.confirmDelivery(info, company.name)), template: "confirmDeliveryAlt" }] : []),
+    { label: `Merchant — update on this order`, href: waLink(order.merchant.phone, WA_TEMPLATES.merchantOrderUpdate({ ...info, status: ORDER_STATUS_LABEL[order.status].toLowerCase() }, company.name)), template: "merchantOrderUpdate" },
+    ...(order.driver?.phone ? [{ label: `Driver — ${order.driver.name}`, href: waLink(order.driver.phone, `${order.trackingCode} · ${order.customerName} · ${order.address}`), template: "driverOrder" }] : []),
+  ].filter((t): t is WaTarget => !!t.href);
 
   const phone = tryNormalizePhone(order.phone);
   const net = toDecimal(order.codAmount.toString()).minus(toDecimal(order.deliveryFee.toString()));
@@ -65,11 +72,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               pendingValidation={canEdit && order.status === "PENDING_VALIDATION"}
             />
             {canCancel && <CancelActions id={order.id} request={order.cancelRequestReason} alreadyAdvanced={order.merchantFinStatus === "ADVANCE_APPROVED" || order.merchantFinStatus === "ADVANCE_PAID"} />}
-            {wa && (
-              <Button variant="secondary" asChild>
-                <a href={wa} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a>
-              </Button>
-            )}
+            <WhatsAppButton targets={waTargets} entity={{ type: "Order", id: order.id }} />
             <Tip content="Printable labels arrive in a later phase">
               <span><Button variant="secondary" disabled><Printer /> Print</Button></span>
             </Tip>

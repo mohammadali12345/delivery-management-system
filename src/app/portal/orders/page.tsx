@@ -6,7 +6,8 @@ import { formatDate, sp, type SearchParams } from "@/lib/utils";
 import { parsePage } from "@/lib/url";
 import { EmptyState, PageHeader } from "@/components/app/page";
 import { DataTable, type Column } from "@/components/app/data-table";
-import { FilterSelect, SearchInput } from "@/components/app/table-client";
+import { ClearFilters, DateInputsFilter, FilterSelect, SearchInput } from "@/components/app/table-client";
+import { addDays, parseBusinessDate } from "@/lib/utils";
 import { CurrencyDisplay } from "@/components/app/currency";
 import { ORDER_STATUS, OrderStatusBadge } from "@/components/app/status";
 
@@ -25,13 +26,20 @@ export default async function PortalOrders({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const page = parsePage(sp(params, "page"));
   // listOrders applies orderScope: a merchant only ever sees their own orders.
-  const { rows, total } = await listOrders(actor, { q: sp(params, "q"), status: sp(params, "status"), page, pageSize: 20 });
+  const from = parseBusinessDate(sp(params, "from"));
+  const toDay = parseBusinessDate(sp(params, "to"));
+  const to = toDay ? addDays(toDay, 1) : undefined;
+  const { rows, total } = await listOrders(actor, { q: sp(params, "q"), status: sp(params, "status"), page, pageSize: 20, extraWhere: from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) } } : undefined });
   return (
     <>
       <PageHeader title="My orders" description="Search by tracking code, barcode, recipient or phone." />
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <SearchInput placeholder="Search my orders…" />
-        <FilterSelect param="status" label="Status" options={Object.entries(ORDER_STATUS).map(([v, m]) => ({ value: v, label: m.label }))} />
+        <div className="flex flex-wrap gap-2">
+          <FilterSelect param="status" label="Status" options={Object.entries(ORDER_STATUS).map(([v, m]) => ({ value: v, label: m.label }))} />
+          <DateInputsFilter />
+          <ClearFilters params={["q", "status", "from", "to"]} />
+        </div>
       </div>
       <DataTable rows={rows} columns={columns} rowKey={(o) => o.id} rowHref={(o) => `/portal/orders/${o.id}`} basePath="/portal/orders" searchParams={params} total={total} page={page} pageSize={20} empty={<EmptyState icon={PackageSearch} title="No orders found" />} />
     </>
