@@ -1,6 +1,6 @@
 # Development Progress & Roadmap
 
-_Last updated: 2026-11-17 (Phases 4–8)_
+_Last updated: 2026-11-18 (final software completion pass)_
 
 ## Current status
 
@@ -15,6 +15,14 @@ _Last updated: 2026-11-17 (Phases 4–8)_
 | **6 — Merchant portal & WhatsApp** | ✅ **Implemented and verified** |
 | **7 — Dashboards, reports & polish** | ✅ **Implemented and verified** (Arabic translation not done — waits for OPEN_QUESTIONS #15) |
 | **8 — Testing & deployment preparation** | ✅ **Done locally** (end-to-end 100-order test, clean-database migration check, security review, deployment and training guides). **Not deployed** — needs your approval and a server |
+
+## Final completion pass — what is done (2026-11-18)
+
+- **Missing packages — supervisor resolution** (`missing.resolve`: Operations Manager, Super Admin). From the order page: **Mark found** (the package is in the warehouse now; it continues exactly as after a receipt / check-in scan) or **Declare lost** (final; order and custody become `LOST`, still attributed to the last holder). Reason required, custody event + timeline + audit log written. A loss never reverses money: an already-advanced order is flagged `ADJUSTMENT_PENDING`, a draft advance drops it. Warehouse inventory has a **Lost** tab; the missing report lists missing and lost packages. Merchants see "Declared lost — our team will contact you", never the staff reason.
+- **Undo a delivery recorded by mistake** (`delivery.correct`: Operations Manager, Super Admin). Allowed only before the cash is in a settlement: the package goes back to the driver as out for delivery, the cash is no longer counted as collected, and the original delivery attempt stays in the history.
+- **Balance payments** (posting-gated): a driver repays a carried shortage, a merchant pays back what they owe, or the company pays a merchant credit that is not part of an advance. A payment can only reduce an existing balance (never create one), is recorded once per payment id (double clicks and retries replay), and racing payments cannot overshoot. Buttons on **Driver settlements** (drivers who only carry a debt now appear too) and on the merchant's **Finance** tab. Internal notes stay in the audit log; merchants only see the payment on their statement.
+- **Dashboard accuracy**: "In transit", "In warehouse" and "Out for delivery" now come from physical custody, so a missing package is counted once (as missing). A test compares every dashboard figure with direct database counts. Links on the dashboard only point to pages the viewer's role can open, and the money tiles are shown only to roles with accounting access.
+- **End-to-end test extended**: concurrent duplicate scans, unknown barcodes, role refusals, a duplicated advance payment (replayed once), an overpayment (refused), a delivery undone and recorded again, and final balances paid off to zero.
 
 ## Phase 8 — what is done
 
@@ -215,18 +223,17 @@ WhatsApp, printing (labels and manifests), notifications and the exchange-rate s
 - **No ledger entries are seeded.** Delivered COD therefore shows as "with driver" and verified orders as "eligible": exactly what the system would show before Phase 5.
 
 ## Tests performed
-See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including workflow scenarios A–G against real PostgreSQL. Typecheck, lint and the production build (46 routes) pass. Migration status is clean. The 8-role × 46-route authorization smoke test shows 0 mismatches. The end-to-end browser walkthrough passed.
+See [TESTING.md](TESTING.md). Summary (2026-11-18): **113/113 automated tests pass** (14 files) against real PostgreSQL, including the extended 100-order end-to-end test. Typecheck, lint and the production build pass. All 7 migrations apply to an empty database with no drift. The route × role smoke test (50 routes × 8 roles = 376 checks) shows 0 mismatches.
 
 ## Known issues / notes
 - **Not built yet in the scanning area:**
-  - A supervisor override for missing packages (mark found or lost without a scan). Today a missing package is resolved by scanning it.
   - Printed labels for invoices without a barcode (orders can always be scanned by tracking code).
   - Manual column mapping in the import (columns are matched by name only).
 - **Real scanner hardware** has not been tested. The workspace was exercised with keyboard input exactly as a wedge scanner sends it.
 - **The pickup employee's order access** is still `pickupAgentId`-scoped. They see order details only after collecting, while batch pages show the expected list.
 - **Node 20 is past end-of-life** (April 2026). The app builds, tests and runs on Node 20.19.5 here; production must use Node 22 or 24 LTS (installing it is a server administration step). Vitest is pinned to 4 because Vitest 5 needs Node 22.
 - **Posting money is switched off** (`FINANCE_POSTING_ENABLED`). Advances can be drafted and settlements prepared, but nothing is approved, paid or posted until the financial policies are confirmed.
-- **Not built**: automatic amounts for cancellation / return fees (#1), FX (#4), shortage write-off flow (#7), voiding an approved advance (reversal), supervisor override for missing packages (mark found / lost without a scan), printed labels, merchant self-service order creation (#14), Arabic translation (#15).
+- **Not built (each waits for a decision)**: automatic cancellation / return-fee amounts (#1), currency conversion (#4), shortage write-off (#7), compensation for lost packages (#20), printed labels (#12, optional), merchant self-service order creation (#14), Arabic translation (#15). Voiding an approved advance is not built: corrections after approval go through adjustments, which keeps the ledger append-only.
 - **Streaming redirects:** when a signed-in user opens a page their role can't access, the server sends HTTP 200 with an in-page redirect to `/unauthorized`, because the page streams. No page data is sent (the guard runs before any query). The smoke test checks this explicitly.
 - **Dashboard "today" figures** follow Beirut time. Late at night they are naturally low. Re-running `npm run db:seed` re-anchors the demo data to the current time.
 - **Fictional phone numbers** use real Lebanese prefixes and could belong to real people. WhatsApp sending is not enabled, so nothing is sent to them.

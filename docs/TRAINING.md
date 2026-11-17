@@ -43,13 +43,16 @@ Short, role-by-role guides for the first days. Each person only sees the screens
 - **Returns → Needs decision**: confirm or decline cancellation requests (on the order page).
 - Reassign packages between drivers from **Dispatch → Assigned, not loaded** (a reason is required).
 - Approve that a driver keeps undelivered packages overnight at check-in (cancelled packages must always come back).
+- **Missing packages** (Warehouse → Inventory → Missing): open the order. If the package turns up, scanning it in any receipt or check-in records it as found; if it cannot be scanned, **Mark found** (with what happened). If it will not be recovered, **Declare lost** — this is final and stays attributed to the last person who held it.
+- **Delivered by mistake** (wrong package tapped): open the order → **Undo delivery** with the reason. Possible only before accounting has put that cash in a settlement; the driver then records the real outcome.
 
 ## Accountant
 
 - **Accounting → Merchant advances**: prepare a draft from verified orders; review, remove orders if needed.
 - **Driver settlements**: prepare a settlement for a driver, count the cash and enter it; the difference is shown before confirming.
 - **Adjustments**: request charges or credits for merchants (cancellations after an advance, COD differences, corrections). Another person approves.
-- **Approving and paying advances, confirming settlements and approving adjustments are switched off** until the company confirms the financial rules. The screens show the figures; the buttons are locked.
+- **Balance payments**: a driver repaying a shortage (Driver settlements → **Record repayment**), a merchant paying back what it owes or a merchant credit paid out (Merchant → Finance tab). The amount can never exceed the balance; add a note.
+- **Approving and paying advances, confirming settlements, approving adjustments and balance payments are switched off** until the company confirms the financial rules. The screens show the figures; the buttons are locked.
 
 ## Merchant (portal)
 

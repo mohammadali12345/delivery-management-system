@@ -147,6 +147,16 @@ APPROVED → SETTLED_DIRECTLY (merchant paid cash back instead of offset)
 - System-generated adjustments (cancellation of a prepaid order) are created automatically in `PENDING_APPROVAL`.
 - Manual adjustments require reason + an approver different from the requester (Super Admin or designated accountant).
 
+## 7a. Balance payments (implemented, posting-gated)
+
+| Event | Journal |
+|---|---|
+| Driver repays a carried shortage | Dr cash box / wallet · Cr driver |
+| Merchant pays back what it owes | Dr cash box / wallet · Cr merchant |
+| Company pays a merchant credit outside an advance | Dr merchant · Cr cash box / wallet |
+
+A balance payment can only reduce an existing ledger balance. For a payout, the part of the merchant's credit that an approved, unpaid advance will pay is excluded (it is paid from the advance). Each payment has a client payment id used as the journal idempotency key, so a retry replays and racing requests cannot overshoot (the account row is locked while the balance is read).
+
 ## 8. Merchant statement
 
 Generated from `MERCHANT:{id}` ledger lines for a date range, per currency:

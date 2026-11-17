@@ -96,7 +96,10 @@ AT_MERCHANT ──pickup scan──▶ WITH_PICKUP_AGENT ──warehouse scan─
 AT_WAREHOUSE ──loading scan──▶ WITH_DRIVER ──delivered──▶ DELIVERED_TO_RECIPIENT (terminal)
 WITH_DRIVER ──return scan──▶ AT_WAREHOUSE
 AT_WAREHOUSE ──merchant return scan──▶ RETURNED_TO_MERCHANT (terminal)
-any non-terminal ──handover mismatch──▶ MISSING  (review queue; resolved to FOUND→previous holder or LOST)
+any non-terminal ──handover mismatch──▶ MISSING  (review queue)
+MISSING ──scan in a receipt / check-in, or supervisor "mark found"──▶ AT_WAREHOUSE
+MISSING ──supervisor "declare lost"──▶ LOST (terminal; holder kept = last responsible)
+DELIVERED_TO_RECIPIENT ──supervisor "undo delivery" (before settlement)──▶ WITH_DRIVER
 ```
 - `custodyHolderId` = the pickup employee / driver currently responsible.
 - Only scan events (or a supervisor's audited manual override with reason) change custody.
@@ -107,7 +110,8 @@ any non-terminal ──handover mismatch──▶ MISSING  (review queue; resolv
 - The database enforces this independently of the app. A trigger on `orders` refuses any change of `custody` or `custodyHolderId` that is not an allowed transition, or that has no matching custody event written in the same transaction.
 - A package that goes `MISSING` keeps its last holder (the pickup employee), so the missing queue shows who was last responsible.
 - Inventory and "in warehouse" counts come from custody, never from lifecycle status alone.
-- Supervisor manual overrides (mark found / lost without a scan) are **not built yet**. Today a missing package is resolved by scanning it in any warehouse receipt.
+- **Supervisor resolution (implemented):** an Operations Manager or Super Admin can mark a missing package **found** (it is in the warehouse now) or **declare it lost** (lifecycle and custody `LOST`, final). Both need a reason and write a custody event, a timeline entry and an audit record. A lost package that was already advanced is flagged `ADJUSTMENT_PENDING`; nothing is reversed automatically (what the merchant is owed is OPEN_QUESTIONS #20).
+- **Undo delivery (implemented):** a delivery recorded by mistake can be undone by an Operations Manager or Super Admin while its cash is not in a settlement. The package returns to the same driver as `OUT_FOR_DELIVERY`, COD goes back to `NOT_COLLECTED`, and the original delivery attempt stays in the history.
 
 ### 2.3 Financial
 

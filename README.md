@@ -2,7 +2,7 @@
 
 Delivery and logistics management for a Lebanese delivery company. It covers orders, merchant pickups, warehouse scanning, dispatch, a mobile driver app, cash-on-delivery, returns, merchant advance payments, driver cash reconciliation, a merchant portal and WhatsApp click-to-chat.
 
-**Status:** Phases 1–8 are implemented and verified locally (101 automated tests, route × role smoke test, production build). **Posting money is switched off** until the business confirms the financial policies in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) #1–#8. Not deployed. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+**Status:** Phases 1–8 are implemented and verified locally (113 automated tests, route × role smoke test, production build). **Posting money is switched off** until the business confirms the financial policies in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) #1–#8 and #20. Not deployed. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Quick start (Windows, macOS, Linux)
 

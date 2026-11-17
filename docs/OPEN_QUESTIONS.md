@@ -1,6 +1,6 @@
 # Open Business-Rule Questions
 
-> **What is blocked (2026-11-17):** everything in the system is built and tested, but **money is not posted** (`FINANCE_POSTING_ENABLED=false`) until #1–#8 are answered. To unblock: answer each of #1–#8 (or reply "OK" to the recommended default). The answers are then written into `src/domain/finance-policy.ts`, the finance tests are re-run with the confirmed rules (today they run with the proposed defaults, labelled illustrative), and posting is switched on.
+> **What is blocked (2026-11-18):** everything in the system is built and tested, but **money is not posted** (`FINANCE_POSTING_ENABLED=false`) until #1–#8 and #20 are answered. To unblock: answer each of #1–#8 and #20 (or reply "OK" to the recommended default). The answers are then written into `src/domain/finance-policy.ts`, the finance tests are re-run with the confirmed rules (today they run with the proposed defaults, labelled illustrative), and posting is switched on.
 
 > **Phase 1 provisional defaults:** only non-financial technical defaults were applied.
 > - **#3:** the fee engine supports zone and merchant rules, but only the documented global $5 USD rule is seeded.
@@ -38,6 +38,11 @@ Each question has a **recommended default**. If the client agrees with a default
    - **Recommended:** carried as driver debt. Write-off needs Super Admin approval. Driver pay/commission is out of v1 scope.
 8. **Payment methods.** How is money paid and received: cash only, or also Whish / OMT / bank transfer? Can recipients pay the driver by transfer?
    - **Recommended:** cash USD, cash LBP, Whish, OMT. Transfers are marked "pending verification" until the accountant confirms them.
+
+20. **Lost packages.** When a package is declared lost, what does the company owe the merchant, and does the last responsible employee or driver pay any of it?
+    - Options: merchant gets the full COD · COD minus the delivery fee · a declared value · nothing (merchant's risk). Separately: charge the responsible driver / pickup employee (all, part, none).
+    - **Recommended:** the merchant is credited COD − delivery fee through an approved adjustment; charging the responsible person is decided case by case by the Super Admin (not automatic).
+    - Today: "Declare lost" is built; it only flags an already-advanced order for review. Nothing is credited or charged automatically.
 
 ## Operations
 

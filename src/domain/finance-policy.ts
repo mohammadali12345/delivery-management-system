@@ -49,4 +49,5 @@ export const BLOCKING_QUESTIONS = [
   { n: 6, topic: "What happens when offsets exceed new orders (negative net advance)" },
   { n: 7, topic: "How driver cash shortages are treated (debt, salary deduction or write-off)" },
   { n: 8, topic: "Payment methods (cash only, or also Whish / OMT / bank transfer)" },
+  { n: 20, topic: "What the merchant is owed for a lost package, and whether the responsible person pays" },
 ] as const;

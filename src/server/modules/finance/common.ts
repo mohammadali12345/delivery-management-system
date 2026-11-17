@@ -17,7 +17,7 @@ export class FinanceError extends Error {
 /** Raised when a step would post money while posting is switched off. */
 export class PostingDisabledError extends FinanceError {
   constructor(what: string) {
-    super(`${what} is not enabled yet: the financial policies (open questions #1–#8) must be confirmed first`);
+    super(`${what} is not enabled yet: the financial policies (open questions #1–#8 and #20) must be confirmed first`);
     this.name = "PostingDisabledError";
   }
 }

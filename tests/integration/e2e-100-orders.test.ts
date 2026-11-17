@@ -6,7 +6,10 @@
 //  4 missing packages (3)          11 driver cash settlements (one shortage)
 //  5 merchant advance              12 merchant adjustments, offset on the next advance
 //  6 assign to 2 drivers           13 final balances, reports and integrity checks
-//  7 loading scans
+//  7 loading scans                14 balances paid off (driver repays, merchant repays)
+//
+// Along the way: duplicate and concurrent scans, unknown codes, role refusals, and
+// a delivery recorded by mistake that a supervisor undoes.
 //
 // Steps 5, 11 and 12 post money. They run with posting switched on for this test
 // only, using the PROPOSED policies (fee deducted from the merchant, fee-waived
@@ -21,7 +24,9 @@ import { createOrder } from "@/server/modules/orders/service";
 import { recordScan } from "@/server/modules/scanning/engine";
 import { closePickupBatch, closeReceipt, createPickupBatch, createReceipt } from "@/server/modules/batches/service";
 import { assignToDriver, closeDispatchRun } from "@/server/modules/dispatch/service";
-import { cancelOrder, recordOutcome } from "@/server/modules/delivery/service";
+import { cancelOrder, correctDelivery, recordOutcome } from "@/server/modules/delivery/service";
+import { ForbiddenError } from "@/server/auth/guard";
+import { recordBalancePayment } from "@/server/modules/finance/balances";
 import { closeMerchantReturn, closeReturnReceipt, createMerchantReturn, createReturnReceipt } from "@/server/modules/returns/service";
 import { approveAdvance, createAdvanceDraft, recordAdvancePayment } from "@/server/modules/finance/advances";
 import { approveAdjustment, requestAdjustment } from "@/server/modules/finance/adjustments";
@@ -74,12 +79,22 @@ describe("100 orders from one merchant, end to end (illustrative financial polic
 
     // 2. Pickup: all 100 scanned.
     const pk = await createPickupBatch(ops, { merchantId: merchant.id, assigneeId: pickup.id });
-    for (const o of orders) expect((await scan(pickup, pk.id, o.barcode)).result).toBe("OK");
+    // The first package is scanned 5 times at once (double trigger, retries): recorded once.
+    const burst = await Promise.all(Array.from({ length: 5 }, () => scan(pickup, pk.id, orders[0]!.barcode)));
+    expect(burst.filter((r) => r.result === "OK")).toHaveLength(1);
+    expect(burst.filter((r) => r.result === "DUPLICATE")).toHaveLength(4);
+    for (const o of orders.slice(1)) expect((await scan(pickup, pk.id, o.barcode)).result).toBe("OK");
+    expect((await scan(pickup, pk.id, "NOT-REGISTERED-777")).result).toBe("UNKNOWN");
+    expect(await db.custodyEvent.count({ where: { orderId: orders[0]!.id, toCustody: "WITH_PICKUP_AGENT" } })).toBe(1);
+    // Roles: a driver cannot open pickup batches, data entry cannot touch money, ops cannot approve advances.
+    await expect(createPickupBatch(d1, { merchantId: merchant.id, assigneeId: d1.id })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(createAdvanceDraft(entry, { merchantId: merchant.id, currency: "USD" })).rejects.toBeInstanceOf(ForbiddenError);
     expect(await closePickupBatch(pickup, pk.id, {})).toMatchObject({ collected: 100, notCollected: 0 });
 
     // 3–4. Warehouse receives 97; 3 are missing (attributed to the pickup employee).
     const wr = await createReceipt(wh, { pickupBatchIds: [pk.id] });
     for (const o of orders.slice(0, 97)) await scan(wh, wr.id, o.barcode);
+    expect((await scan(wh, wr.id, orders[5]!.barcode)).result).toBe("DUPLICATE");
     expect(await closeReceipt(wh, wr.id, { note: "Three parcels not in the van" })).toMatchObject({ received: 97, missing: 3 });
     expect(await db.order.count({ where: { custody: "MISSING", custodyHolderId: pickup.id } })).toBe(3);
     expect(await db.order.count({ where: { merchantFinStatus: "ELIGIBLE" } })).toBe(97); // pickup never made them eligible
@@ -87,8 +102,14 @@ describe("100 orders from one merchant, end to end (illustrative financial polic
     // 5. Merchant advance on the 97 verified orders: 97 × $70 − 97 × $5 = $6,305.
     const adv1 = await createAdvanceDraft(acct, { merchantId: merchant.id, currency: "USD" });
     expect(adv1).toMatchObject({ orders: 97, gross: "6790.00", fees: "485.00", net: "6305.00" });
+    await expect(approveAdvance(ops, adv1.id)).rejects.toBeInstanceOf(ForbiddenError);
     await approveAdvance(acct, adv1.id);
-    await recordAdvancePayment(acct, adv1.id, { amount: "6305", method: "CASH", clientPaymentId: randomUUID() });
+    // The same payment submitted twice (double click / retry) is recorded once; overpaying is refused.
+    const payId = randomUUID();
+    await recordAdvancePayment(acct, adv1.id, { amount: "6305", method: "CASH", clientPaymentId: payId });
+    expect(await recordAdvancePayment(acct, adv1.id, { amount: "6305", method: "CASH", clientPaymentId: payId })).toMatchObject({ replay: true });
+    await expect(recordAdvancePayment(acct, adv1.id, { amount: "1", method: "CASH", clientPaymentId: randomUUID() })).rejects.toThrow();
+    expect(await db.advancePayment.count()).toBe(1);
 
     // 6–7. Assign 50 + 47 to two drivers and load them.
     const verified = orders.slice(0, 97);
@@ -104,6 +125,10 @@ describe("100 orders from one merchant, end to end (illustrative financial polic
     const a1 = verified.slice(0, 50);
     const a2 = verified.slice(50);
     for (const [i, o] of a1.slice(0, 45).entries()) await act(d1, o.id, "DELIVERED", i === 0 ? { codCollected: "60", reason: "Customer paid less" } : { codCollected: "70" });
+    // Driver 1 tapped "delivered" on the wrong package: a supervisor undoes it, then the real delivery is recorded.
+    await correctDelivery(ops, { orderId: a1[1]!.id, reason: "Driver tapped the wrong package" });
+    expect(await db.order.findUniqueOrThrow({ where: { id: a1[1]!.id } })).toMatchObject({ status: "OUT_FOR_DELIVERY", custody: "WITH_DRIVER", codStatus: "NOT_COLLECTED" });
+    await act(d1, a1[1]!.id, "DELIVERED", { codCollected: "70" });
     for (const o of a1.slice(45, 48)) await act(d1, o.id, "FAILED", { reason: "Customer not answering" });
     for (const o of a1.slice(48)) await act(d1, o.id, "POSTPONED", { reason: "Customer asked to come later", postponedUntil: "2099-01-01" });
     for (const [i, o] of a2.slice(0, 40).entries()) await act(d2, o.id, "DELIVERED", i === 0 ? { codCollected: "65", reason: "Customer paid less" } : { codCollected: "70" });
@@ -189,5 +214,15 @@ describe("100 orders from one merchant, end to end (illustrative financial polic
 
     const delivery = await REPORTS.find((r) => r.key === "delivery")!.run({}, 1000);
     expect(delivery.rows.at(-1)).toMatchObject({ created: 100, delivered: 85, failed: 6, postponed: 2, cancelled: 4 });
+
+    // 14. Balances paid off: driver 2 repays the $20 shortage, the merchant pays the $80 it owes.
+    await expect(recordBalancePayment(acct, { kind: "DRIVER_REPAYMENT", partyId: d2.id, currency: "USD", amount: "25", method: "CASH", note: "Repayment", clientPaymentId: randomUUID() })).rejects.toThrow(/at most/);
+    await recordBalancePayment(acct, { kind: "DRIVER_REPAYMENT", partyId: d2.id, currency: "USD", amount: "20", method: "CASH", note: "Shortage repaid", clientPaymentId: randomUUID() });
+    await recordBalancePayment(acct, { kind: "MERCHANT_REPAYMENT", partyId: merchant.id, currency: "USD", amount: "80", method: "WHISH", reference: "WH-9", note: "Balance settled", clientPaymentId: randomUUID() });
+    expect((await getAccountBalance(driver2Acc.id)).toStorage()).toBe("0.00");
+    expect((await getAccountBalance(merchantAcc.id)).toStorage()).toBe("0.00");
+    expect((await getAccountBalance(cash.id)).toStorage()).toBe("-370.00"); // −390 + 20 from the driver (the $80 went to the Whish wallet)
+    expect((await merchantStatement(merchant.id, "USD")).closing.toStorage()).toBe("0.00");
+    expect((await financeChecks()).ok).toBe(true);
   });
 });

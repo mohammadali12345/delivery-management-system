@@ -43,7 +43,21 @@ npm run check
 | F | Pickup, data-entry and driver users attempt warehouse scans; a pickup employee scans into a colleague's batch | `ForbiddenError` from the backend; no scan event, no custody change |
 | G | Mixed workflow then integrity check | Latest custody event equals current custody and holder for every order; every status is compatible with its custody; every custody movement has a timeline entry |
 
-## Latest results (2026-11-17, Phases 4–8)
+## Latest results (2026-11-18, final completion pass)
+
+| Check | Result |
+|---|---|
+| `npm run test` | **113 / 113 passed** (14 files: 3 unit, 11 integration) |
+| `npm run typecheck` / `npm run lint` | Pass, no errors or warnings |
+| `npm run build` (production) | Pass |
+| `npm run smoke` | 50 routes × 8 roles = **376 checks, 0 mismatches**, no server errors |
+| Migrations | All 7 applied to an empty database (test setup); `prisma migrate diff` vs `schema.prisma`: no difference |
+
+New tests: `missing.test.ts` (found / lost, permissions, draft-advance detachment, found returns, two supervisors at once), `balances.test.ts` (posting lock, roles, limits, replay, racing payments, merchant-safe memo, payout excludes unpaid advances), delivery correction (in `delivery.test.ts`), dashboard figures vs direct database counts (in `reports.test.ts`), and the extended 100-order end-to-end test (concurrent duplicate scans, unknown code, role refusals, duplicate payment replayed, overpayment refused, delivery undone and re-recorded, balances paid off to zero).
+
+Not verified in the browser this pass: the new buttons (Mark found / Declare lost / Undo delivery / balance payments) were not clicked through in the browser, because signing in needs the development password, which I did not use. They are covered by service-level tests, and the pages render for every role in the smoke test.
+
+## Results (2026-11-17, Phases 4–8)
 
 | Check | Result |
 |---|---|

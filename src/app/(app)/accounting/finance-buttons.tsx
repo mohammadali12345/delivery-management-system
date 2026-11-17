@@ -67,7 +67,7 @@ export function PrepareSettlementButton({ driverId, currency, existingId }: { dr
 /** A posting button that stays visibly locked while posting is switched off. */
 export function LockedButton({ label }: { label: string }) {
   return (
-    <Tip content="Posting money is switched off until the financial policies (open questions #1–#8) are confirmed">
+    <Tip content="Posting money is switched off until the financial policies (open questions #1–#8 and #20) are confirmed">
       <span>
         <Button disabled variant="secondary"><Lock /> {label}</Button>
       </span>
