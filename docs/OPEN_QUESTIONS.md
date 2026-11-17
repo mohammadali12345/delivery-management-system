@@ -1,5 +1,7 @@
 # Open Business-Rule Questions
 
+> **What is blocked (2026-11-17):** everything in the system is built and tested, but **money is not posted** (`FINANCE_POSTING_ENABLED=false`) until #1–#8 are answered. To unblock: answer each of #1–#8 (or reply "OK" to the recommended default). The answers are then written into `src/domain/finance-policy.ts`, the finance tests are re-run with the confirmed rules (today they run with the proposed defaults, labelled illustrative), and posting is switched on.
+
 > **Phase 1 provisional defaults:** only non-financial technical defaults were applied.
 > - **#3:** the fee engine supports zone and merchant rules, but only the documented global $5 USD rule is seeded.
 > - **#12:** barcodes are unique per merchant, plus an internal tracking code.

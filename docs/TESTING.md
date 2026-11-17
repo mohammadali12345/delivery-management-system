@@ -28,6 +28,7 @@ npm run check
 | `tests/integration/portal.test.ts` | Integration | Phase 6: a merchant never gets another merchant's order, advance or adjustment from the portal queries; drafts and unapproved adjustments are hidden; staff accounts are refused; the merchant tracking view hides staff names, internal events and free-text notes |
 | `tests/unit/whatsapp.test.ts` | Unit | wa.me links for Lebanese numbers in several formats, foreign numbers kept, invalid numbers refused, prepared messages URL-encoded |
 | `tests/integration/reports.test.ts` | Integration | Phase 7: runs every report on records produced by the real workflow (pickup, receipt with one missing, dispatch, 2 deliveries incl. a COD difference, a failed attempt, a cancellation): delivery totals per Beirut day, driver loaded / delivered / failed / cancelled / cash / differences, inventory, missing, returns, settlements, empty statement while nothing is posted |
+| `tests/integration/e2e-100-orders.test.ts` | Integration | Phase 8: the full 100-order workflow above |
 | `tests/integration/orders.test.ts` | Integration | Order registration (tracking codes, E.164 phones, fee snapshot, timeline event); changing the default fee never alters existing orders; per-merchant barcode uniqueness; validation messages; fee override needs financial permission; merchants, drivers and accountants cannot register orders; order history is append-only; **merchant data isolation** (scenario 13); driver and pickup scoping; Argon2 hashing; user-admin rules |
 
 ### Workflow scenarios A–G (`tests/integration/scanning.test.ts`)
@@ -42,7 +43,24 @@ npm run check
 | F | Pickup, data-entry and driver users attempt warehouse scans; a pickup employee scans into a colleague's batch | `ForbiddenError` from the backend; no scan event, no custody change |
 | G | Mixed workflow then integrity check | Latest custody event equals current custody and holder for every order; every status is compatible with its custody; every custody movement has a timeline entry |
 
-## Latest results (2026-11-17, Phase 4)
+## Latest results (2026-11-17, Phases 4–8)
+
+| Check | Result |
+|---|---|
+| `npm run test` | **101 / 101 passed** (12 files: 3 unit, 9 integration) |
+| `npm run typecheck` / `npm run lint` | Pass, no errors or warnings |
+| `npm run build` (production, Next.js 16.4.6) | Pass |
+| `npm run smoke` | 50 routes × 8 roles = **376 checks, 0 mismatches**, no server errors (3 routes skipped: no sample record in the dev data) |
+| Migrations on an empty database | All 6 applied with `prisma migrate deploy`; `prisma migrate diff` vs `schema.prisma`: no difference |
+| `npm audit` | 0 vulnerabilities |
+| Dev data integrity | 644 orders: 0 without custody history, 0 mismatches; 0 journals (nothing posted) |
+| Browser checks | Dispatch (assign / unassign / loading / close / manifest), driver app at 375 px (delivered with a different amount, cash), returns queues, accounting (draft prepared and discarded, approve locked), merchant portal at 375 px (curated tracking, statements, returns), 12 staff pages with 0 px horizontal overflow at 375 px, CSV export |
+
+### End-to-end scenario (`tests/integration/e2e-100-orders.test.ts`)
+
+One merchant, 100 orders, every step of the real services in one test (financial steps under the **illustrative** proposed policy): registration (fee from the $5 rule) → pickup 100 → warehouse 97 + 3 missing → advance $6,305 approved and paid → 2 drivers, loading scans → 85 delivered (2 paid less), 6 failed, 2 postponed, 4 refused and cancelled (flagged, nothing reversed) → check-ins (12 back) → merchant handover (4) → settlements $3,140 exact and $2,775 of $2,795 → 6 adjustments approved by a second person (merchant owes $275) → 3 missing packages found → second advance $195 fully offset (net $0, offsets may not go below zero) → **final: merchant owes $80, driver 2 owes $20, cash box −$390, fee revenue $500, ledger balanced, all reconciliation checks pass, custody intact, delivery report totals match**.
+
+## Results (2026-11-17, Phase 4)
 
 | Check | Result |
 |---|---|
@@ -93,7 +111,8 @@ The role smoke test (`npm run smoke`) is not part of `npm run test` because it n
 
 ## Not yet covered
 
-- Playwright E2E suite (Phase 8). The browser walkthrough above was manual (driven through the built-in browser), and the screenshots could not be used because the pane was hidden; layout was verified by measurement.
+- Playwright browser E2E suite. The browser checks were run manually through the built-in browser (layout verified by measurement); the full workflow is covered at service level by the end-to-end test.
 - Physical USB/Bluetooth scanners. Scanners in keyboard mode type the code and Enter, which is exactly what the walkthrough simulated, but no real hardware was used.
 - Excel files from real merchants (only a generated `.xlsx` is tested).
-- Financial workflow scenarios 4–12 and 16–18. Those workflows are built in Phase 5, once the policies are confirmed.
+- Financial workflows under **confirmed** policies: the tests use the proposed defaults (labelled illustrative). Re-run them once OPEN_QUESTIONS #1–#8 are answered.
+- A real `pg_dump` / `pg_restore` drill (needs a server PostgreSQL).

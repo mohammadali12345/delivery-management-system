@@ -2,7 +2,7 @@
 
 Delivery and logistics management for a Lebanese delivery company. It covers orders, merchant pickups, warehouse scanning, dispatch, a mobile driver app, cash-on-delivery, returns, merchant advance payments, driver cash reconciliation, a merchant portal and WhatsApp click-to-chat.
 
-**Status:** Phase 1 (foundation) is implemented and verified locally. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for exactly what works and what is a preview.
+**Status:** Phases 1–8 are implemented and verified locally (101 automated tests, route × role smoke test, production build). **Posting money is switched off** until the business confirms the financial policies in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) #1–#8. Not deployed. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Quick start (Windows, macOS, Linux)
 
@@ -44,6 +44,8 @@ The seed creates one account per role, for example `superadmin@dev.local`, `ops@
 | `npm run test` | Unit and integration tests against a separate `delivery_test` database |
 | `npm run typecheck` · `npm run lint` · `npm run check` | Static checks (`check` runs all three plus tests) |
 | `npm run build` · `npm start` | Production build and server |
+| `npm run smoke` | Route × role authorization smoke test (needs the dev server running) |
+| `npm run create-admin -- --email … --name "…"` | Create the first Super Admin on a fresh production database (the seed never runs there) |
 
 ### Using a different PostgreSQL
 
@@ -62,6 +64,8 @@ To use another PostgreSQL server (for example the Windows PostgreSQL service, or
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, how to run tests, latest results |
 | [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) | Progress tracker, known issues, next milestone |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Business rules awaiting confirmation (provisional defaults marked) |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Server requirements, environment, installation, updates, backups and restore, go-live checklist |
+| [docs/TRAINING.md](docs/TRAINING.md) | Role-by-role guide for staff, drivers and merchants |
 
 ## Stack
 

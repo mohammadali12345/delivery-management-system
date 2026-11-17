@@ -25,7 +25,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "smoke": "tsx scripts/smoke-routes.ts"
+    "smoke": "tsx scripts/smoke-routes.ts",
+    "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

@@ -1,6 +1,6 @@
 # Development Progress & Roadmap
 
-_Last updated: 2026-11-17 (Phase 4)_
+_Last updated: 2026-11-17 (Phases 4–8)_
 
 ## Current status
 
@@ -14,7 +14,17 @@ _Last updated: 2026-11-17 (Phase 4)_
 | **5 — Accounting** | 🟡 **Infrastructure implemented and tested; posting money switched off** until OPEN_QUESTIONS #1–#8 are confirmed (see below) |
 | **6 — Merchant portal & WhatsApp** | ✅ **Implemented and verified** |
 | **7 — Dashboards, reports & polish** | ✅ **Implemented and verified** (Arabic translation not done — waits for OPEN_QUESTIONS #15) |
-| 8 — Testing & deployment preparation | see below |
+| **8 — Testing & deployment preparation** | ✅ **Done locally** (end-to-end 100-order test, clean-database migration check, security review, deployment and training guides). **Not deployed** — needs your approval and a server |
+
+## Phase 8 — what is done
+
+- **End-to-end test** (`tests/integration/e2e-100-orders.test.ts`): one merchant, 100 orders registered through the real service → pickup (100) → warehouse (97, 3 missing) → advance → 2 drivers loaded → 85 delivered (2 with a COD difference), 6 failed, 2 postponed, 4 cancelled → check-ins → merchant handover → 2 settlements (one $20 short) → 6 adjustments approved by a different person → missing packages found → second advance with offsets → exact final balances (merchant owes $80, driver owes $20, $500 fee revenue), ledger balanced, reconciliation checks green, custody intact, reports agree. Financial steps use the **proposed** policies and are labelled illustrative.
+- **Migrations on an empty database**: all 6 migrations applied with `prisma migrate deploy` to a brand-new database; `prisma migrate diff` against `schema.prisma` reports **no difference**.
+- **Dependencies**: Next.js 16.4.3 → 16.4.6 (moderate advisory GHSA-mfr8-8qww-v76h); dev-tooling advisories fixed with `npm audit fix` (lockfile only). `npm audit` reports **0 vulnerabilities**.
+- **Security review**: Argon2id, hashed DB sessions, login rate limit, role checks on every page and action (smoke test 50 routes × 8 roles = 376 checks, 0 mismatches), merchant isolation, append-only tables, security headers + HSTS in production, no secrets / `.env` / database files in Git history (scanned all commits).
+- **Production bootstrap**: `npm run create-admin` creates the first Super Admin on an empty database (refuses if one exists); verified on a fresh database.
+- **Guides**: [DEPLOYMENT.md](DEPLOYMENT.md) (requirements, environment, installation, updates, backups / restore, go-live checklist) and [TRAINING.md](TRAINING.md) (per role).
+- **Not done (needs approval or a server)**: deployment; Node 22 on the server (Node is system software); a backup restore drill with `pg_dump` / `pg_restore` (not available in the embedded development PostgreSQL); Playwright browser E2E suite (the browser checks were run manually through the built-in browser); real scanner hardware.
 
 ## Phase 7 — what is done
 
@@ -214,7 +224,9 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
   - Manual column mapping in the import (columns are matched by name only).
 - **Real scanner hardware** has not been tested. The workspace was exercised with keyboard input exactly as a wedge scanner sends it.
 - **The pickup employee's order access** is still `pickupAgentId`-scoped. They see order details only after collecting, while batch pages show the expected list.
-- **Node 20 is past end-of-life** (April 2026). The app runs on Node 20.19.5, but upgrading to Node 22 or 24 LTS is recommended before deployment. Vitest 5 and some Prisma internals already prefer Node 22, so the project pins Vitest 4.
+- **Node 20 is past end-of-life** (April 2026). The app builds, tests and runs on Node 20.19.5 here; production must use Node 22 or 24 LTS (installing it is a server administration step). Vitest is pinned to 4 because Vitest 5 needs Node 22.
+- **Posting money is switched off** (`FINANCE_POSTING_ENABLED`). Advances can be drafted and settlements prepared, but nothing is approved, paid or posted until the financial policies are confirmed.
+- **Not built**: automatic amounts for cancellation / return fees (#1), FX (#4), shortage write-off flow (#7), voiding an approved advance (reversal), supervisor override for missing packages (mark found / lost without a scan), printed labels, merchant self-service order creation (#14), Arabic translation (#15).
 - **Streaming redirects:** when a signed-in user opens a page their role can't access, the server sends HTTP 200 with an in-page redirect to `/unauthorized`, because the page streams. No page data is sent (the guard runs before any query). The smoke test checks this explicitly.
 - **Dashboard "today" figures** follow Beirut time. Late at night they are naturally low. Re-running `npm run db:seed` re-anchors the demo data to the current time.
 - **Fictional phone numbers** use real Lebanese prefixes and could belong to real people. WhatsApp sending is not enabled, so nothing is sent to them.
@@ -232,7 +244,10 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
 | 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements | 🟡 Infrastructure done; posting waits for OPEN_QUESTIONS #1–#8 |
 | 6. Merchant portal & WhatsApp | Statements, returns, merchant-safe tracking, wa.me templates with "initiated" tracking | ✅ (merchant self-service order creation not built — OPEN_QUESTIONS #14 recommends phase 2) |
 | 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | ✅ (Arabic translation pending #15) |
-| 8. QA & deployment | Playwright E2E, performance, VPS deployment with backups (**only with explicit approval**) | |
+| 8. QA & deployment | E2E workflow test, migration check, security review, deployment guide, backups (**deployment only with explicit approval**) | ✅ locally · deployment pending approval |
 
 ## Next recommended milestone
-**Phase 5 (accounting).** Policy-independent infrastructure first (advance drafts, settlement preparation, adjustments as records, statements from the ledger). Posting money stays switched off until OPEN_QUESTIONS #1–#8 are answered.
+
+1. **Answer OPEN_QUESTIONS #1–#8** (money). Then the policy values in `src/domain/finance-policy.ts` are set to your answers, the finance tests are re-run with the confirmed rules, and `FINANCE_POSTING_ENABLED=true` is switched on.
+2. **Choose hosting and a domain** (#18) and approve the deployment in [DEPLOYMENT.md](DEPLOYMENT.md).
+3. Answer #12–#17 and #19 (barcodes, Arabic scope, brand, existing data, volume), then a short pilot with one merchant and two drivers.
