@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { BrandMark } from "@/components/shell/brand";
 import { sp, type SearchParams } from "@/lib/utils";
 import { LoginForm } from "./login-form";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -43,7 +44,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="absolute -bottom-48 right-[-120px] size-[480px] rounded-full bg-[radial-gradient(closest-side,rgb(16_185_129/0.14),transparent)]" />
         <div className="relative flex items-center gap-2.5 px-12 pt-10">
           <BrandMark />
-          <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">Relay</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">{PRODUCT_NAME}</span>
         </div>
         <div className="relative mt-auto px-12 pb-14">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12px] text-nav-text">
@@ -75,7 +76,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="w-full max-w-[380px]">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             <BrandMark />
-            <span className="text-[15px] font-semibold">Relay</span>
+            <span className="text-[15px] font-semibold">{PRODUCT_NAME}</span>
           </div>
           <h2 className="text-[24px] font-semibold tracking-[-0.025em]">Sign in</h2>
           <p className="mt-1.5 text-[13.5px] text-muted">Use the account your administrator created for you.</p>

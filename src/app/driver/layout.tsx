@@ -4,8 +4,9 @@ import { requirePermission } from "@/server/auth/guard";
 import { BrandMark } from "@/components/shell/brand";
 import { initials } from "@/lib/utils";
 import { BottomNav } from "./bottom-nav";
+import { PRODUCT_NAME } from "@/lib/brand";
 
-export const metadata = { title: { default: "Driver", template: "%s · Driver · Relay" } };
+export const metadata = { title: { default: "Driver", template: `%s · Driver · ${PRODUCT_NAME}` } };
 
 /** Dedicated mobile-first app for drivers (bottom navigation, large touch targets). */
 export default async function DriverLayout({ children }: { children: React.ReactNode }) {

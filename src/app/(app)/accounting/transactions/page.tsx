@@ -77,7 +77,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         total={total}
         page={page}
         pageSize={25}
-        empty={<EmptyState icon={Receipt} title="No journals posted yet" description="The ledger is live and tested, but no financial workflow posts to it until Phase 5. The development seed intentionally creates no financial entries." />}
+        empty={<EmptyState icon={Receipt} title="No journals posted yet" description="Nothing is posted while posting is switched off (financial policies awaiting confirmation). The development seed creates no financial entries." />}
       />
     </PageBody>
   );

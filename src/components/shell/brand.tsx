@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@/lib/brand";
 
-/** Placeholder product mark ("Relay") until the client's brand is supplied (OPEN_QUESTIONS #16). */
+/** Placeholder product mark until the client's brand is supplied (OPEN_QUESTIONS #16). Name: NEXT_PUBLIC_PRODUCT_NAME. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
@@ -22,7 +23,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function BrandWordmark({ companyName }: { companyName: string }) {
   return (
     <div className="min-w-0 leading-tight">
-      <div className="truncate text-[14px] font-semibold tracking-[-0.01em] text-white">Relay</div>
+      <div className="truncate text-[14px] font-semibold tracking-[-0.01em] text-white">{PRODUCT_NAME}</div>
       <div className="truncate text-[11.5px] text-nav-muted">{companyName}</div>
     </div>
   );

@@ -24,7 +24,7 @@ export async function barcodeStatusAction(merchantId: string, barcode: string) {
 
 /**
  * Read-only barcode lookup used by the preview scan stations. It never changes
- * custody or records a scan — that is Phase 3 (idempotent scan pipeline).
+ * custody or records a scan — that is the scan engine (modules/scanning).
  */
 export async function lookupAction(code: string) {
   const actor = await getActor();

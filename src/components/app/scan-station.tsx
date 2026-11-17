@@ -1,7 +1,7 @@
 "use client";
-// One scan station used by all five scan flows. In Phase 1 it runs in LOOKUP mode:
+// Barcode lookup station (pickup scanner page). It runs in LOOKUP mode:
 // codes are resolved against real orders, but nothing is recorded and custody is
-// never changed. The recording pipeline (idempotent ScanEvents) is Phase 3.
+// never changed. Recorded scans go through batch workspaces and the scan engine.
 import { Eye, ListChecks } from "lucide-react";
 import { lookupAction } from "@/app/(app)/orders/actions";
 import { Card } from "@/components/ui/primitives";

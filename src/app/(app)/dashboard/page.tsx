@@ -4,12 +4,15 @@ import {
   ArrowRight,
   Banknote,
   CircleCheck,
+  ClipboardList,
   Clock,
   Gauge,
   HandCoins,
   Package,
   Plus,
+  Scale,
   Truck,
+  TriangleAlert,
   Undo2,
   Warehouse,
   XCircle,
@@ -85,6 +88,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { n: data.attention.heldReturns, label: "Cancelled, still with driver > 24h", hint: "Return not yet scanned at warehouse", href: "/returns", tone: "warning" },
     { n: data.attention.staleWarehouse, label: "In warehouse more than 3 days", hint: "Waiting for dispatch", href: "/warehouse/inventory?age=3", tone: "warning" },
     { n: data.attention.pendingValidation, label: "Merchant orders awaiting validation", hint: "Created from the merchant portal", href: "/orders?status=PENDING_VALIDATION", tone: "info" },
+    { n: data.attention.cancelRequests, label: "Cancellation requests from drivers", hint: "Waiting for an operations decision", href: "/returns", tone: "warning" },
+    { n: data.attention.repeatedFailures, label: "3 or more failed attempts", hint: "Cancel and return, or keep trying", href: "/returns", tone: "warning" },
+    { n: data.attention.discrepancies, label: "COD collected differs from the order", hint: "Review with the merchant", href: "/accounting/adjustments", tone: "danger" },
   ].filter((a) => a.n > 0);
 
   return (
@@ -111,27 +117,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <StatCard index={0} label="Total orders" value={k.total} icon={Package} tone="primary" hint={`${k.createdInRange.toLocaleString()} created ${RANGE_LABEL[range]}`} href={canSeeOrders ? "/orders" : undefined} />
         <StatCard index={1} label="Pending pickup" value={k.pendingPickup} icon={Clock} tone="warning" hint={`${k.inTransit} in transit to warehouse`} href={canSeeOrders ? "/orders?status=REGISTERED" : undefined} />
         <StatCard index={2} label="In warehouse" value={k.inWarehouse} icon={Warehouse} tone="info" hint="Verified, awaiting dispatch" href={canSeeOrders ? "/orders?status=IN_WAREHOUSE" : undefined} />
-        <StatCard index={3} label="Out for delivery" value={k.outForDelivery} icon={Truck} tone="primary" hint="Incl. attempted & postponed" href={canSeeOrders ? "/orders?status=OUT_FOR_DELIVERY" : undefined} />
-        <StatCard index={4} label="Delivered today" value={k.deliveredToday} icon={CircleCheck} tone="success" hint={`${k.deliveredInRange.toLocaleString()} ${RANGE_LABEL[range]}`} />
-        <StatCard index={5} label="Cancelled today" value={k.cancelledToday} icon={XCircle} tone="danger" hint={`${k.cancelledInRange.toLocaleString()} ${RANGE_LABEL[range]}`} />
-        <StatCard index={6} label="Pending returns" value={k.pendingReturns} icon={Undo2} tone="warning" hint="Not yet back with merchant" href="/returns" />
-        <StatCard
-          index={7}
-          label="Eligible for advance"
-          icon={HandCoins}
-          tone="neutral"
-          display={<MoneyStack totals={data.eligibleAdvance} className="text-[20px]" />}
-          hint="COD − fees, verified orders · not calculated"
-        />
-        <StatCard
-          index={8}
-          label="COD with drivers"
-          icon={Banknote}
-          tone="neutral"
-          display={<MoneyStack totals={data.codHeld} className="text-[20px]" />}
-          hint="Collected, not yet reconciled"
-        />
+        <StatCard index={3} label="Assigned, not loaded" value={k.assignedNotLoaded} icon={ClipboardList} tone="warning" hint="In open dispatch runs" href="/dispatch?view=assigned" />
+        <StatCard index={4} label="Out for delivery" value={k.outForDelivery} icon={Truck} tone="primary" hint="Incl. attempted & postponed" href={canSeeOrders ? "/orders?status=OUT_FOR_DELIVERY" : undefined} />
+        <StatCard index={5} label="Delivered today" value={k.deliveredToday} icon={CircleCheck} tone="success" hint={`${k.deliveredInRange.toLocaleString()} ${RANGE_LABEL[range]}`} />
+        <StatCard index={6} label="Not delivered today" value={k.failedToday + k.cancelledToday} icon={XCircle} tone="danger" hint={`${k.failedToday} failed / postponed · ${k.cancelledToday} cancelled`} />
+        <StatCard index={7} label="Pending returns" value={k.pendingReturns} icon={Undo2} tone="warning" hint="Not yet back with merchant" href="/returns" />
+        <StatCard index={8} label="Missing packages" value={k.missing} icon={TriangleAlert} tone={k.missing ? "danger" : "neutral"} hint="Custody broken at a handover" href="/warehouse/inventory?view=missing" />
         <StatCard index={9} label="Delivery success" value={k.successRate === null ? 0 : k.successRate * 100} format="percent" icon={Gauge} tone="success" hint={`Delivered ÷ (delivered + cancelled), ${RANGE_LABEL[range]}`} />
+      </section>
+
+      <section aria-label="Money" className="mt-3 grid gap-3 md:grid-cols-3">
+        <StatCard index={10} label="Eligible for advance" icon={HandCoins} tone="neutral" display={<MoneyStack totals={data.eligibleAdvance} className="text-[20px]" />} hint="COD − fees of verified orders, before offsets" href="/accounting/advances" />
+        <StatCard index={11} label="Owed to merchants" icon={Scale} tone="neutral" display={data.owedToMerchants.length ? <MoneyStack totals={data.owedToMerchants} className="text-[20px]" /> : "—"} hint="Approved advances not yet paid (ledger)" href="/accounting" />
+        <StatCard index={12} label="Cash with drivers" icon={Banknote} tone="neutral" display={<MoneyStack totals={data.codHeld} className="text-[20px]" />} hint="Collected on delivery, not yet settled" href="/accounting/settlements" />
       </section>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">

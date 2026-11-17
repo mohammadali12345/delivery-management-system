@@ -15,7 +15,7 @@ import { parsePage } from "@/lib/url";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader } from "@/components/ui/primitives";
 import { LinkTabs } from "@/components/ui/tabs";
-import { DefinitionList, EmptyState, PageBody, PageHeader, PhaseBadge } from "@/components/app/page";
+import { DefinitionList, EmptyState, PageBody, PageHeader, DecisionPendingBadge } from "@/components/app/page";
 import { StatCard } from "@/components/app/stat-card";
 import { CurrencyDisplay, FinancialSummaryCard } from "@/components/app/currency";
 import { MerchantStatement } from "@/components/app/merchant-statement";
@@ -130,7 +130,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
               )}
             </Card>
             <Card>
-              <CardHeader title="Fees & return policy" action={<PhaseBadge phase={5} label="Policy pending" />} />
+              <CardHeader title="Fees & return policy" action={<DecisionPendingBadge question={1} />} />
               <p className="px-4 py-3 text-[12.5px] text-muted">
                 Delivery fees come from the <Link href="/settings/fees" className="text-primary hover:underline">fee rules</Link>. The return/cancellation fee policy is not configured until it is confirmed by the business (open question #1).
               </p>

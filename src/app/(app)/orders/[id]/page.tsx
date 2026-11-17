@@ -73,9 +73,6 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             />
             {canCancel && <CancelActions id={order.id} request={order.cancelRequestReason} alreadyAdvanced={order.merchantFinStatus === "ADVANCE_APPROVED" || order.merchantFinStatus === "ADVANCE_PAID"} />}
             <WhatsAppButton targets={waTargets} entity={{ type: "Order", id: order.id }} />
-            <Tip content="Printable labels arrive in a later phase">
-              <span><Button variant="secondary" disabled><Printer /> Print</Button></span>
-            </Tip>
           </>
         }
       />
@@ -177,7 +174,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               <div className="px-4 py-3.5">
                 <div className="text-[12px] text-muted">COD − fee</div>
                 <span className="mt-1 block text-[20px] font-semibold tracking-[-0.02em] text-muted">{formatMoney(net, order.currency)}</span>
-                <div className="mt-0.5 text-[11.5px] text-subtle">Indicative only — advances are calculated in Phase 5</div>
+                <div className="mt-0.5 text-[11.5px] text-subtle">Indicative — the advance is calculated in Accounting</div>
               </div>
             </div>
           </Card>

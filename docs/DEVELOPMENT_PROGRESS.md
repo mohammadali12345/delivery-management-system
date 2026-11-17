@@ -13,7 +13,16 @@ _Last updated: 2026-11-17 (Phase 4)_
 | **4 — Dispatch, drivers & returns** | ✅ **Implemented and verified** (dispatch runs, loading scans, manifests, driver delivery actions, cancellations, return check-in, merchant handover) |
 | **5 — Accounting** | 🟡 **Infrastructure implemented and tested; posting money switched off** until OPEN_QUESTIONS #1–#8 are confirmed (see below) |
 | **6 — Merchant portal & WhatsApp** | ✅ **Implemented and verified** |
-| 7–8 | ⚪ Not started |
+| **7 — Dashboards, reports & polish** | ✅ **Implemented and verified** (Arabic translation not done — waits for OPEN_QUESTIONS #15) |
+| 8 — Testing & deployment preparation | see below |
+
+## Phase 7 — what is done
+
+- **Dashboard**: total orders, pending pickup, in warehouse, assigned-not-loaded, out for delivery, delivered today, not delivered today (failed / postponed / cancelled), pending returns, missing packages, delivery success; money row with eligible-for-advance, owed to merchants (ledger) and cash with drivers. Attention list adds driver cancellation requests, 3+ failed attempts and COD differences.
+- **Reports** (`/reports`, `src/server/modules/reports/reports.ts`): orders by date and merchant, delivery performance per day, driver performance, warehouse inventory, missing packages, returns, merchant statement, driver settlements. Filters per report (period, merchant, driver, currency, status). **CSV export** of any report (all rows, formula-safe, UTF-8 BOM for Excel, audited as `report.export`); print / save as PDF from the browser. Financial reports need `accounting.view`.
+- **Polish**: navigation no longer marks finished modules as previews; the remaining "preview" banners and the disabled label-print button were removed; pending business decisions are shown as "Decision pending · question #N"; loading and error screens for the driver app and portal; action buttons stay visible in the phone card layout; 12 staff pages and the portal / driver pages verified at 375 px with no horizontal overflow.
+- **Branding**: the product name comes from `NEXT_PUBLIC_PRODUCT_NAME` (placeholder "Relay"); the company name on documents from Settings → Company. No final name or logo was invented.
+- **Arabic / RTL**: the layout stays RTL-ready (logical spacing, mirrored icons, Arabic font loaded, CSV exports keep Arabic text). Translating the interface was not started: it waits for the scope decision in OPEN_QUESTIONS #15.
 
 ## Phase 6 — what is done
 
@@ -222,7 +231,7 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
 | 4. Dispatch & drivers | Dispatch batches, loading scans (new scan handler), manifests (print / PDF), driver delivery actions, attempts, returns back to warehouse and to the merchant | ✅ |
 | 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements | 🟡 Infrastructure done; posting waits for OPEN_QUESTIONS #1–#8 |
 | 6. Merchant portal & WhatsApp | Statements, returns, merchant-safe tracking, wa.me templates with "initiated" tracking | ✅ (merchant self-service order creation not built — OPEN_QUESTIONS #14 recommends phase 2) |
-| 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | |
+| 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | ✅ (Arabic translation pending #15) |
 | 8. QA & deployment | Playwright E2E, performance, VPS deployment with backups (**only with explicit approval**) | |
 
 ## Next recommended milestone

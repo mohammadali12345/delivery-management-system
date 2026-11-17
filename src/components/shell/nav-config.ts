@@ -23,11 +23,11 @@ export const NAV: NavGroup[] = [
     label: "Operations",
     items: [
       { href: "/orders", label: "Orders", icon: "orders", permission: "orders.view.all", status: "live" },
-      { href: "/pickup", label: "Pickup", icon: "pickup", permission: "pickup.view", status: "partial", phase: 3 },
-      { href: "/warehouse", label: "Warehouse", icon: "warehouse", permission: "warehouse.view", status: "partial", phase: 3 },
-      { href: "/dispatch", label: "Dispatch", icon: "dispatch", permission: "dispatch.view", status: "partial", phase: 4 },
-      { href: "/drivers", label: "Drivers", icon: "drivers", permission: "drivers.view", status: "partial", phase: 4 },
-      { href: "/returns", label: "Returns", icon: "returns", permission: "returns.view", status: "partial", phase: 5 },
+      { href: "/pickup", label: "Pickup", icon: "pickup", permission: "pickup.view", status: "live" },
+      { href: "/warehouse", label: "Warehouse", icon: "warehouse", permission: "warehouse.view", status: "live" },
+      { href: "/dispatch", label: "Dispatch", icon: "dispatch", permission: "dispatch.view", status: "live" },
+      { href: "/drivers", label: "Drivers", icon: "drivers", permission: "drivers.view", status: "live" },
+      { href: "/returns", label: "Returns", icon: "returns", permission: "returns.view", status: "live" },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/merchants", label: "Merchants", icon: "merchants", permission: "merchants.view", status: "live" },
       { href: "/accounting", label: "Accounting", icon: "accounting", permission: "accounting.view", status: "partial", phase: 5 },
-      { href: "/reports", label: "Reports", icon: "reports", permission: "reports.view", status: "partial", phase: 7 },
+      { href: "/reports", label: "Reports", icon: "reports", permission: "reports.view", status: "live" },
     ],
   },
   {

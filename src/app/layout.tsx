@@ -2,13 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600"], variable: "--font-arabic", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Relay — Delivery Operations", template: "%s · Relay" },
+  title: { default: `${PRODUCT_NAME} — Delivery Operations`, template: `%s · ${PRODUCT_NAME}` },
   description: "Delivery management, warehouse custody and COD accounting.",
   robots: { index: false, follow: false },
 };

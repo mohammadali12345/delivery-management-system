@@ -1,6 +1,7 @@
 import "server-only";
 import type { Currency, OrderStatus } from "@/generated/prisma/enums";
-import { toDecimal } from "@/domain/money";
+import { sumByCurrency, toDecimal } from "@/domain/money";
+import { merchantBalances } from "@/server/modules/finance/statements";
 import { addDays, startOfBusinessDay } from "@/lib/utils";
 import { db } from "@/server/db";
 
@@ -18,7 +19,7 @@ export async function dashboardData(range: RangeKey) {
   const today = startOfBusinessDay(now);
   const from = rangeStart(range, now);
 
-  const [byStatus, deliveredToday, cancelledToday, createdInRange, pendingReturns, eligible, codHeld, missing, staleWarehouse, heldReturns] =
+  const [byStatus, deliveredToday, cancelledToday, createdInRange, pendingReturns, eligible, codHeld, missing, staleWarehouse, heldReturns, assignedNotLoaded, failedToday, cancelRequests, discrepancies, repeatedFailures, owed] =
     await Promise.all([
       db.order.groupBy({ by: ["status"], _count: true }),
       db.order.count({ where: { status: "DELIVERED", deliveredAt: { gte: today } } }),
@@ -30,6 +31,12 @@ export async function dashboardData(range: RangeKey) {
       db.order.count({ where: { custody: "MISSING" } }),
       db.order.count({ where: { custody: "AT_WAREHOUSE", status: "IN_WAREHOUSE", receivedAt: { lt: addDays(now, -3) } } }),
       db.order.count({ where: { status: "CANCELLED", custody: "WITH_DRIVER", cancelledAt: { lt: addDays(now, -1) } } }),
+      db.order.count({ where: { custody: "AT_WAREHOUSE", assignedBatchId: { not: null } } }),
+      db.deliveryAttempt.count({ where: { outcome: { in: ["FAILED", "POSTPONED"] }, createdAt: { gte: today } } }),
+      db.order.count({ where: { cancelRequestedAt: { not: null } } }),
+      db.order.count({ where: { codDiscrepancy: true, adjustments: { none: { status: { not: "REJECTED" } } } } }),
+      db.order.count({ where: { status: { in: ["ATTEMPTED", "POSTPONED"] }, attemptCount: { gte: 3 } } }),
+      merchantBalances(),
     ]);
 
   const count = (s: OrderStatus[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count, 0);
@@ -60,6 +67,9 @@ export async function dashboardData(range: RangeKey) {
       deliveredToday,
       cancelledToday,
       pendingReturns,
+      assignedNotLoaded,
+      failedToday,
+      missing,
       successRate: delivered + cancelled > 0 ? delivered / (delivered + cancelled) : null,
       deliveredInRange: delivered,
       cancelledInRange: cancelled,
@@ -67,7 +77,8 @@ export async function dashboardData(range: RangeKey) {
     eligibleAdvance: eligibleTotals,
     codHeld: codHeld.map((c) => ({ currency: c.currency, amount: c._sum.codCollected?.toFixed(2) ?? "0", count: c._count })),
     statusDistribution: byStatus.map((r) => ({ status: r.status, count: r._count })),
-    attention: { missing, staleWarehouse, heldReturns, pendingValidation: count(["PENDING_VALIDATION"]) },
+    owedToMerchants: [...sumByCurrency(owed, (b) => ({ amount: b.owed.amount, currency: b.currency })).values()].map((m) => ({ currency: m.currency, amount: m.toStorage() })),
+    attention: { missing, staleWarehouse, heldReturns, pendingValidation: count(["PENDING_VALIDATION"]), cancelRequests, discrepancies, repeatedFailures },
     from,
   };
 }

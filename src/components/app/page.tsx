@@ -31,31 +31,13 @@ export function PageHeader({
   );
 }
 
-export function PhaseBadge({ phase, label = "Planned" }: { phase: number; label?: string }) {
+/** Marks a setting that waits for a business decision (docs/OPEN_QUESTIONS.md). */
+export function DecisionPendingBadge({ question }: { question: number }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border-strong px-2 py-0.5 text-[11px] font-medium text-muted">
       <Construction className="size-3" aria-hidden />
-      {label} · Phase {phase}
+      Decision pending · question #{question}
     </span>
-  );
-}
-
-/** Marks a screen or section whose workflow is not implemented yet. Never omitted on preview UI. */
-export function PreviewBanner({ phase, children, className }: { phase: number; children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      role="note"
-      className={cn(
-        "mb-5 flex items-start gap-3 rounded-lg border border-dashed border-[color-mix(in_oklab,var(--warning)_45%,transparent)] bg-warning-soft/60 px-4 py-3 text-[13px] text-warning-fg",
-        className,
-      )}
-    >
-      <Construction className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div>
-        <span className="font-semibold">Preview — workflow arrives in Phase {phase}. </span>
-        <span className="text-fg/75">{children}</span>
-      </div>
-    </div>
   );
 }
 
