@@ -145,6 +145,37 @@ enum DeliveryOutcome {
   CANCEL_REQUESTED
 }
 
+enum AdvanceStatus {
+  DRAFT
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  VOIDED
+}
+
+enum AdjustmentType {
+  CANCELLATION_REVERSAL
+  RETURN_FEE
+  COD_DISCREPANCY
+  MANUAL_CHARGE
+  MANUAL_CREDIT
+}
+
+enum AdjustmentStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PARTIALLY_OFFSET
+  FULLY_OFFSET
+  SETTLED_DIRECTLY
+}
+
+enum SettlementStatus {
+  OPEN
+  CONFIRMED
+  VOIDED
+}
+
 enum AccountType {
   MERCHANT
   DRIVER
@@ -195,6 +226,14 @@ model User {
   journalsPosted JournalEntry[]
   auditLogs      AuditLog[]
   feeRules       FeeRule[]
+  advancesMade     MerchantAdvance[]     @relation("AdvanceCreatedBy")
+  advancesApproved MerchantAdvance[]     @relation("AdvanceApprovedBy")
+  advancePayments  AdvancePayment[]
+  adjRequested     FinancialAdjustment[] @relation("AdjRequestedBy")
+  adjDecided       FinancialAdjustment[] @relation("AdjDecidedBy")
+  settlementsHeld  DriverSettlement[]    @relation("SettlementDriver")
+  settlementsMade  DriverSettlement[]    @relation("SettlementPreparedBy")
+  settlementsDone  DriverSettlement[]    @relation("SettlementConfirmedBy")
 
   @@index([role, isActive])
   @@map("users")
@@ -250,6 +289,8 @@ model Merchant {
   feeRules FeeRule[]
   batches  Batch[]
   imports  OrderImport[]
+  advances    MerchantAdvance[]
+  adjustments FinancialAdjustment[]
 
   @@index([status])
   @@map("merchants")
@@ -382,6 +423,9 @@ model Order {
   scanEvents  ScanEvent[]
   ledgerLines LedgerLine[]
   attempts    DeliveryAttempt[]
+  advanceItems    MerchantAdvanceItem[]
+  settlementItems DriverSettlementItem[]
+  adjustments     FinancialAdjustment[]
 
   @@unique([merchantId, barcode])
   @@index([barcode])
@@ -631,6 +675,168 @@ model LedgerLine {
   @@index([journalId])
   @@index([orderId])
   @@map("ledger_lines")
+}
+
+// ───────────────────── Merchant advances, adjustments, settlements ─────────────────────
+// Drafts are calculations only. Approving / paying / confirming posts journals and
+// is switched off until the financial policies (OPEN_QUESTIONS #1–#8) are confirmed.
+
+/// One advance = one merchant + one currency. Amounts are snapshots of the items.
+model MerchantAdvance {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  merchantId   String
+  merchant     Merchant      @relation(fields: [merchantId], references: [id])
+  currency     Currency
+  status       AdvanceStatus @default(DRAFT)
+  grossCod     Decimal       @db.Decimal(18, 2)
+  fees         Decimal       @db.Decimal(18, 2)
+  offsets      Decimal       @default(0) @db.Decimal(18, 2)
+  netPayable   Decimal       @db.Decimal(18, 2)
+  paidAmount   Decimal       @default(0) @db.Decimal(18, 2)
+  notes        String?
+  createdById  String
+  createdBy    User          @relation("AdvanceCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime      @default(now())
+  approvedById String?
+  approvedBy   User?         @relation("AdvanceApprovedBy", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  journalId    String?       @unique
+  voidedAt     DateTime?
+  voidReason   String?
+  version      Int           @default(0)
+
+  items       MerchantAdvanceItem[]
+  payments    AdvancePayment[]
+  allocations AdjustmentAllocation[]
+
+  @@index([merchantId, status])
+  @@map("merchant_advances")
+}
+
+/// An order in an advance. active = false once its advance is voided or the order
+/// is removed from a draft; a partial unique index keeps every order in at most
+/// one active advance.
+model MerchantAdvanceItem {
+  id          String          @id @default(cuid())
+  advanceId   String
+  advance     MerchantAdvance @relation(fields: [advanceId], references: [id])
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id])
+  codAmount   Decimal         @db.Decimal(18, 2)
+  deliveryFee Decimal         @db.Decimal(18, 2)
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+
+  @@index([advanceId])
+  @@index([orderId])
+  @@map("merchant_advance_items")
+}
+
+model AdvancePayment {
+  id              String          @id @default(cuid())
+  clientPaymentId String          @unique
+  advanceId       String
+  advance         MerchantAdvance @relation(fields: [advanceId], references: [id])
+  amount          Decimal         @db.Decimal(18, 2)
+  method          String
+  reference       String?
+  paidById        String
+  paidBy          User            @relation(fields: [paidById], references: [id])
+  paidAt          DateTime        @default(now())
+  journalId       String          @unique
+
+  @@index([advanceId])
+  @@map("advance_payments")
+}
+
+model FinancialAdjustment {
+  id            String           @id @default(cuid())
+  code          String           @unique
+  merchantId    String
+  merchant      Merchant         @relation(fields: [merchantId], references: [id])
+  currency      Currency
+  type          AdjustmentType
+  /// Positive = the merchant owes the company; negative = the company owes the merchant.
+  amount        Decimal          @db.Decimal(18, 2)
+  reason        String
+  orderId       String?
+  order         Order?           @relation(fields: [orderId], references: [id])
+  status        AdjustmentStatus @default(PENDING_APPROVAL)
+  /// The policy in force when it was created (rules may change later).
+  policy        Json?
+  requestedById String
+  requestedBy   User             @relation("AdjRequestedBy", fields: [requestedById], references: [id])
+  decidedById   String?
+  decidedBy     User?            @relation("AdjDecidedBy", fields: [decidedById], references: [id])
+  decidedAt     DateTime?
+  decisionNote  String?
+  journalId     String?          @unique
+  createdAt     DateTime         @default(now())
+
+  allocations AdjustmentAllocation[]
+
+  @@index([merchantId, status])
+  @@map("financial_adjustments")
+}
+
+/// Part of an approved adjustment offset against an advance (explains why the
+/// advance pays less; the receivable itself was posted when the adjustment was approved).
+model AdjustmentAllocation {
+  id           String              @id @default(cuid())
+  adjustmentId String
+  adjustment   FinancialAdjustment @relation(fields: [adjustmentId], references: [id])
+  advanceId    String
+  advance      MerchantAdvance     @relation(fields: [advanceId], references: [id])
+  amount       Decimal             @db.Decimal(18, 2)
+  createdAt    DateTime            @default(now())
+
+  @@unique([adjustmentId, advanceId])
+  @@map("adjustment_allocations")
+}
+
+/// Cash reconciliation of one driver in one currency.
+model DriverSettlement {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  driverId       String
+  driver         User             @relation("SettlementDriver", fields: [driverId], references: [id])
+  currency       Currency
+  status         SettlementStatus @default(OPEN)
+  expectedAmount Decimal          @db.Decimal(18, 2)
+  receivedAmount Decimal?         @db.Decimal(18, 2)
+  /// received − expected (negative = shortage).
+  difference     Decimal?         @db.Decimal(18, 2)
+  note           String?
+  preparedById   String
+  preparedBy     User             @relation("SettlementPreparedBy", fields: [preparedById], references: [id])
+  createdAt      DateTime         @default(now())
+  confirmedById  String?
+  confirmedBy    User?            @relation("SettlementConfirmedBy", fields: [confirmedById], references: [id])
+  confirmedAt    DateTime?
+  journalId      String?          @unique
+  voidedAt       DateTime?
+  voidReason     String?
+
+  items DriverSettlementItem[]
+
+  @@index([driverId, status])
+  @@map("driver_settlements")
+}
+
+model DriverSettlementItem {
+  id           String           @id @default(cuid())
+  settlementId String
+  settlement   DriverSettlement @relation(fields: [settlementId], references: [id])
+  orderId      String
+  order        Order            @relation(fields: [orderId], references: [id])
+  /// Cash the driver recorded as collected for this order.
+  amount       Decimal          @db.Decimal(18, 2)
+  active       Boolean          @default(true)
+
+  @@index([settlementId])
+  @@index([orderId])
+  @@map("driver_settlement_items")
 }
 
 // ────────────────────────────── Audit ──────────────────────────────

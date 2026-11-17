@@ -1,5 +1,5 @@
 // Plain-text labels usable on the server without pulling in icon components.
-import type { OrderStatus } from "@/generated/prisma/enums";
+import type { AdjustmentStatus, AdvanceStatus, OrderStatus, SettlementStatus } from "@/generated/prisma/enums";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_VALIDATION: "Pending validation",
@@ -31,3 +31,21 @@ export function batchHref(b: { id: string; type: keyof typeof BATCH_TYPE_LABEL }
   if (b.type === "RETURN_RECEIPT") return `/returns/receive/${b.id}`;
   return `/returns/handover/${b.id}`;
 }
+
+type Tone = "neutral" | "warning" | "success" | "info" | "danger";
+
+export const ADVANCE_TONE: Record<AdvanceStatus, Tone> = { DRAFT: "info", APPROVED: "warning", PARTIALLY_PAID: "warning", PAID: "success", VOIDED: "neutral" };
+export const SETTLEMENT_TONE: Record<SettlementStatus, Tone> = { OPEN: "info", CONFIRMED: "success", VOIDED: "neutral" };
+export const ADJUSTMENT_TONE: Record<AdjustmentStatus, Tone> = {
+  PENDING_APPROVAL: "warning", APPROVED: "info", REJECTED: "neutral", PARTIALLY_OFFSET: "info", FULLY_OFFSET: "success", SETTLED_DIRECTLY: "success",
+};
+export const ADJUSTMENT_TYPE_LABEL = {
+  CANCELLATION_REVERSAL: "Cancellation after advance",
+  RETURN_FEE: "Return fee",
+  COD_DISCREPANCY: "COD discrepancy",
+  MANUAL_CHARGE: "Manual charge",
+  MANUAL_CREDIT: "Manual credit",
+} as const;
+
+/** "PARTIALLY_PAID" → "partially paid". */
+export const humanize = (s: string) => s.toLowerCase().replaceAll("_", " ");

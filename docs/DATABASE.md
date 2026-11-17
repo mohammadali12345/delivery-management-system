@@ -23,7 +23,9 @@
 > - **`scan_events`:** new result `WRONG_BATCH`.
 > - **Guards:** one open `DISPATCH` and one open `RETURN_RECEIPT` per driver, one open `MERCHANT_RETURN` per merchant (partial unique indexes); dispatch and check-in batches need a driver, handovers a merchant (CHECK); collected COD ≥ 0; a delivered attempt must record the cash collected; a delivered order must have `codCollected` (pre-Phase-4 deliveries were backfilled with collected = expected).
 >
-> **Planned later:** WhatsAppAction, MessageTemplate, ExchangeRate, MerchantAdvance (+ items and payments), FinancialAdjustment (+ allocations), DriverSettlement (+ items and cash receipts), Attachment.
+> **Added in Phase 5 (`*_accounting_core`):** `merchant_advances` (+ `merchant_advance_items`, `advance_payments`), `financial_adjustments` (+ `adjustment_allocations`), `driver_settlements` (+ `driver_settlement_items`). Guards: partial unique indexes (one active advance / settlement per order, one draft advance per merchant + currency, one open settlement per driver + currency), amount CHECKs, append-only payments and allocations, triggers freezing the items of approved advances and confirmed settlements. See FINANCIAL_ACCOUNTING.md.
+>
+> **Planned later:** WhatsAppAction, MessageTemplate, ExchangeRate, Attachment.
 >
 > **Changes made during implementation:**
 > - `Account.code` is a unique string key (e.g. `MERCHANT:<id>:USD`). PostgreSQL treats NULLs as distinct, so a unique `(type, ownerId, currency)` would not work for accounts without an owner.

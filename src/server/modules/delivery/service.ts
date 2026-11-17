@@ -19,6 +19,7 @@ import { authorize, ForbiddenError, type Actor } from "@/server/auth/guard";
 import { audit } from "@/server/audit";
 import { db, type DbTx } from "@/server/db";
 import { lockOrder, moveCustody } from "../custody/custody";
+import { detachFromDraft } from "../finance/advances";
 
 export class DeliveryError extends Error {
   constructor(message: string) {
@@ -221,7 +222,11 @@ export async function cancelOrder(actor: Actor, raw: z.input<typeof CancelSchema
     if (!(CANCELLABLE as readonly string[]).includes(locked.status)) {
       throw new DeliveryError(locked.status === "REGISTERED" ? "Not collected yet — void it instead" : `Order is ${locked.status.toLowerCase().replaceAll("_", " ")} — it cannot be cancelled`);
     }
-    if (locked.merchantFinStatus === "IN_ADVANCE_DRAFT") throw new DeliveryError("The order is in a draft merchant advance — remove it from the draft first");
+    // A draft advance is only a calculation: the cancelled order simply leaves it.
+    if (locked.merchantFinStatus === "IN_ADVANCE_DRAFT") {
+      await detachFromDraft(tx, locked.id, actor.id, `order cancelled: ${input.reason}`, "NOT_ELIGIBLE");
+      locked.merchantFinStatus = "NOT_ELIGIBLE";
+    }
     const order = await tx.order.findUniqueOrThrow({
       where: { id: locked.id },
       select: { codStatus: true, returnStage: true, assignedBatchId: true, cancelRequestedAt: true, cancelRequestReason: true, trackingCode: true },

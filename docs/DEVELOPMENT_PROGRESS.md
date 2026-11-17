@@ -11,7 +11,20 @@ _Last updated: 2026-11-17 (Phase 4)_
 | **2 — Orders & merchants** | ✅ **Implemented and verified** (edit with state rules, void, validate, CSV/XLSX import, export, bulk void) |
 | **3 — Pickup & warehouse** | ✅ **Implemented and verified** (recorded scans, custody tracking, pickup batches, warehouse receipts, inventory, missing queue) |
 | **4 — Dispatch, drivers & returns** | ✅ **Implemented and verified** (dispatch runs, loading scans, manifests, driver delivery actions, cancellations, return check-in, merchant handover) |
-| 5–8 | ⚪ Not started. Remaining preview screens (accounting, reports, merchant statements) are clearly labelled |
+| **5 — Accounting** | 🟡 **Infrastructure implemented and tested; posting money switched off** until OPEN_QUESTIONS #1–#8 are confirmed (see below) |
+| 6–8 | ⚪ Not started |
+
+## Phase 5 — what is done (posting switched off)
+
+- **Advances** (`/accounting/advances`): eligible orders per merchant and currency; **Prepare draft** (calculation only); draft page with totals, order list, remove orders, discard. Approve (with offsets of approved adjustments) and Record payment are built and tested but **locked** in the UI and refused by the server while `FINANCE_POSTING_ENABLED` is not `true`.
+- **Driver settlements** (`/accounting/settlements`): cash to settle per driver and currency (amounts the drivers recorded), discrepancies and unreturned packages flagged; prepare a settlement, count the cash and preview the difference, void. Confirm is locked.
+- **Adjustments** (`/accounting/adjustments`): request a charge or credit (records only); queue of orders cancelled after an advance or delivered with a COD difference; approve (locked) / reject by someone other than the requester.
+- **Statements**: merchant statement from the ledger (opening, lines, running balance, closing) on the merchant's finance tab, reusable by the merchant portal. Driver page lists settlement history.
+- **Accounting dashboard**: live totals (eligible, cash held by drivers, owed to merchants from the ledger) and the automated reconciliation checks.
+- Cancelling an order that is in a draft advance now takes it out of the draft.
+- `FINANCE_POSTING_ENABLED=false` documented in `.env.example`.
+
+**Not done (needs your decisions):** enabling posting; automatic amounts for cancellations / return fees (#1); FX (#4); write-offs of shortages (#7, Super Admin flow not built); voiding an approved advance (reversal flow). See the decision list in OPEN_QUESTIONS.md.
 
 ## Phase 4 — what is done
 
@@ -198,7 +211,7 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
 | 2. Orders & merchants | CSV/XLSX import with validation preview; order edit and void; bulk actions | ✅ (merchant-user invites moved to Phase 6) |
 | 3. Pickup & warehouse | Batch creation, idempotent recorded scans, receipt verification, missing/unexpected handling, scan concurrency tests | ✅ |
 | 4. Dispatch & drivers | Dispatch batches, loading scans (new scan handler), manifests (print / PDF), driver delivery actions, attempts, returns back to warehouse and to the merchant | ✅ |
-| 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements. **Blocked on OPEN_QUESTIONS #1–#8** | |
+| 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements | 🟡 Infrastructure done; posting waits for OPEN_QUESTIONS #1–#8 |
 | 6. Merchant portal & WhatsApp | Statements, merchant order creation, wa.me templates with "initiated" tracking | |
 | 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | |
 | 8. QA & deployment | Playwright E2E, performance, VPS deployment with backups (**only with explicit approval**) | |

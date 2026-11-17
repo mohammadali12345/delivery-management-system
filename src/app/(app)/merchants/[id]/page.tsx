@@ -14,7 +14,10 @@ import { Badge, Card, CardHeader } from "@/components/ui/primitives";
 import { LinkTabs } from "@/components/ui/tabs";
 import { DefinitionList, EmptyState, PageBody, PageHeader, PhaseBadge } from "@/components/app/page";
 import { StatCard } from "@/components/app/stat-card";
-import { FinancialSummaryCard } from "@/components/app/currency";
+import { CurrencyDisplay, FinancialSummaryCard } from "@/components/app/currency";
+import { MerchantStatement } from "@/components/app/merchant-statement";
+import { listAdvances } from "@/server/modules/finance/queries";
+import { ADVANCE_TONE, humanize } from "@/lib/labels";
 import { OrderTable } from "@/components/app/order-table";
 import { FilterSelect, SearchInput } from "@/components/app/table-client";
 import { ORDER_STATUS } from "@/components/app/status";
@@ -30,7 +33,11 @@ export default async function MerchantPage({ params, searchParams }: { params: P
   const merchant = await db.merchant.findUnique({ where: { id }, include: { zone: true, users: { select: { id: true, name: true, email: true, isActive: true } } } });
   if (!merchant) notFound();
 
-  const [byStatus, fin] = await Promise.all([db.order.groupBy({ by: ["status"], where: { merchantId: id }, _count: true }), merchantFinancials(id)]);
+  const [byStatus, fin, advances] = await Promise.all([
+    db.order.groupBy({ by: ["status"], where: { merchantId: id }, _count: true }),
+    merchantFinancials(id),
+    tab === "finance" && hasPermission(actor.role, "accounting.view") ? listAdvances({ merchantId: id, take: 20 }) : Promise.resolve([]),
+  ]);
   const c = (s: string[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count, 0);
   const total = byStatus.reduce((a, r) => a + r._count, 0);
   const base = `/merchants/${id}`;
@@ -138,7 +145,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
               {
                 label: "Balance",
                 totals: fin.ledgerBalances.length ? fin.ledgerBalances.map((b) => ({ currency: b.currency, amount: b.amount })) : [],
-                hint: fin.ledgerBalances.length ? undefined : "No ledger entries yet — advances are posted from Phase 5",
+                hint: fin.ledgerBalances.length ? undefined : "No ledger entries yet",
               },
             ]}
             footer={<span className="inline-flex items-center gap-1.5"><BookOpenCheck className="size-3.5" /> Never derived from order statuses</span>}
@@ -154,8 +161,28 @@ export default async function MerchantPage({ params, searchParams }: { params: P
                   ])
                 : [{ label: "Eligible COD", totals: [], hint: "No verified orders waiting" }]
             }
-            footer={<span>Advance calculation, approval and payment arrive in Phase 5 once policies are confirmed.</span>}
+            footer={<span>Prepared into advances from Accounting → Merchant advances.</span>}
           />
+          <div className="lg:col-span-2 space-y-4">
+            {(fin.ledgerBalances.length ? fin.ledgerBalances.map((b) => b.currency) : [merchant.defaultCurrency]).map((cur) => (
+              <MerchantStatement key={cur} merchantId={merchant.id} currency={cur} />
+            ))}
+            {advances.length > 0 && (
+              <Card className="overflow-hidden">
+                <CardHeader title="Advances" />
+                <ul className="divide-y divide-border">
+                  {advances.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[13px]">
+                      <Link href={`/accounting/advances/${a.id}`} className="font-mono text-[12.5px] font-medium hover:text-primary">{a.code}</Link>
+                      <Badge tone={ADVANCE_TONE[a.status]}>{humanize(a.status)}</Badge>
+                      <span className="text-muted">{a._count.items} orders · {formatDate(a.createdAt)}</span>
+                      <CurrencyDisplay amount={a.netPayable} currency={a.currency} className="ms-auto font-medium" />
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </div>
         </div>
       )}
     </PageBody>

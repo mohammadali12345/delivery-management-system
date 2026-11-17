@@ -1,6 +1,20 @@
 # Financial Accounting Specification
 
-> Status: **Phase 0 proposal — awaiting approval.** The return-fee policy (§6) and several money rules are **not final** until [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) is answered.
+> Status: **Phase 5 infrastructure implemented; posting money is switched off.** The return-fee policy (§6) and the other money rules are **not final** until [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) #1–#8 are answered.
+>
+> **What works today:**
+> - Advance **drafts** (calculation only, nothing owed): one per merchant and currency, built from `ELIGIBLE` orders, with per-order COD and fee snapshots. Orders can be removed, the draft discarded, and a cancelled order automatically leaves its draft.
+> - **Settlement preparation**: per driver and currency, expected cash = the amounts the driver recorded as collected; the accountant can enter the counted cash and see the difference as a preview.
+> - **Adjustment requests** (records only), the queue of orders that may need one (cancelled after an advance, COD differences), merchant **statements** from the ledger, and the automated reconciliation checks of §9.
+>
+> **Built, tested, but refused while `FINANCE_POSTING_ENABLED` is not `true`:** approving an advance (with offsets), recording advance payments, confirming a settlement, approving an adjustment. The integration tests exercise them with the *proposed* defaults, explicitly labelled as illustrative. The proposed defaults are in `src/domain/finance-policy.ts`.
+>
+> **Implementation notes:**
+> - Approval posts **per order** (Dr COD clearing c · Cr merchant c − f · Cr fee revenue f), key `advance:{id}:approve`. Offsets are allocation rows, not extra lines. Offsets may bring the net to zero, never below (proposed #6).
+> - Payments: Dr merchant · Cr cash box (CASH) or a wallet account per method, key `payment:{clientPaymentId}`. Overpayment refused, including under concurrent requests (tested).
+> - Settlement confirmation posts two journals: the driver's COD collections per order (Dr driver · Cr COD clearing, key `settlement:{id}:cod`) and the cash received (Dr cash box · Cr driver, key `settlement:{id}:receipt`). A shortage stays on the driver's account (proposed #7). Delivery itself does not post; the collection is recognised at settlement, which nets to the same balances.
+> - Adjustments: positive = the merchant owes; approval by a different person with `accounting.adjustments.approve` (Super Admin today); posts Dr merchant / Cr counter-account (COD clearing, fee revenue, return-fee revenue or write-off).
+> - Database guards: an order is in at most one active advance and one active settlement; one draft per merchant + currency; one open settlement per driver + currency; amount CHECKs (net = gross − fees − offsets, paid ≤ net); payments and allocations append-only; items of an approved advance or a confirmed settlement are frozen.
 
 ## 1. Principles
 
