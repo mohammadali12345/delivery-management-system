@@ -6,6 +6,9 @@ import { postingEnabled } from "@/server/modules/finance/common";
 import { listSettlements, type SettlementRow } from "@/server/modules/finance/queries";
 import { settlementCandidates } from "@/server/modules/finance/settlements";
 import { driverBalances } from "@/server/modules/finance/statements";
+import { financePolicy } from "@/server/modules/finance/common";
+import { db } from "@/server/db";
+import { BalancePaymentButton } from "../balance-payment";
 import { humanize, SETTLEMENT_TONE } from "@/lib/labels";
 import { formatDateTime, sp, type SearchParams } from "@/lib/utils";
 import { Badge, Card } from "@/components/ui/primitives";
@@ -28,6 +31,13 @@ export default async function SettlementsPage({ searchParams }: { searchParams: 
     view === "history" ? listSettlements({ status: ["CONFIRMED", "VOIDED"] }) : listSettlements({ status: ["OPEN"] }),
     driverBalances(),
   ]);
+
+  // Drivers who carry a balance (e.g. a shortage) but hold no cash right now still need a card.
+  const debtorIds = balances.filter((b) => !b.owes.isZero() && !candidates.some((c) => c.id === b.driverId)).map((b) => b.driverId);
+  if (view === "cash" && debtorIds.length) {
+    const extra = await db.user.findMany({ where: { id: { in: [...new Set(debtorIds)] } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    candidates.push(...extra.map((d) => ({ ...d, unsettled: [], discrepancies: 0, returnsHeld: 0, open: [] })));
+  }
 
   const historyColumns: Column<SettlementRow>[] = [
     { key: "code", header: "Settlement", mobile: "title", cell: (s) => <Link href={`/accounting/settlements/${s.id}`} className="font-mono text-[12.5px] font-medium hover:text-primary">{s.code}</Link> },
@@ -75,6 +85,9 @@ export default async function SettlementsPage({ searchParams }: { searchParams: 
                     </ul>
                     {d.discrepancies > 0 && <p className="mt-2 text-[12px] text-warning-fg">{d.discrepancies} {d.discrepancies === 1 ? "delivery" : "deliveries"} with a COD difference</p>}
                     {owes.length > 0 && <p className="mt-1 text-[12px] text-danger-fg">Carried balance: {owes.map((o) => o.owes.format()).join(" + ")}</p>}
+                    {canPrepare && owes.filter((o) => !o.owes.isNegative()).map((o) => (
+                      <div key={o.currency} className="mt-2"><BalancePaymentButton kind="DRIVER_REPAYMENT" partyId={d.id} partyName={d.name} currency={o.currency} limit={o.owes.toStorage()} methods={financePolicy().paymentMethods} enabled={postingEnabled()} /></div>
+                    ))}
                   </Card>
                 );
               })}

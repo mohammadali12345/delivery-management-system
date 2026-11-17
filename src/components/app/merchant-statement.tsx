@@ -13,6 +13,8 @@ const TYPE_LABEL: Record<string, string> = {
   ADVANCE_APPROVED: "Advance approved",
   ADVANCE_PAYMENT: "Payment to you",
   ADJUSTMENT: "Adjustment",
+  MERCHANT_REPAYMENT: "Payment received from you",
+  MERCHANT_PAYOUT: "Payment to you",
   REVERSAL: "Correction (reversal)",
 };
 

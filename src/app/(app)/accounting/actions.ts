@@ -9,6 +9,7 @@ import { LedgerError } from "@/server/ledger/ledger";
 import { approveAdvance, createAdvanceDraft, discardDraft, recordAdvancePayment, removeFromDraft } from "@/server/modules/finance/advances";
 import { approveAdjustment, rejectAdjustment, requestAdjustment, type RequestAdjustmentSchema } from "@/server/modules/finance/adjustments";
 import { FinanceError } from "@/server/modules/finance/common";
+import { recordBalancePayment, type BalancePaymentInput } from "@/server/modules/finance/balances";
 import { confirmSettlement, openSettlement, voidSettlement } from "@/server/modules/finance/settlements";
 import type { z } from "zod";
 
@@ -62,4 +63,7 @@ export async function confirmSettlementAction(id: string, received: string, note
 }
 export async function voidSettlementAction(id: string, reason: string) {
   return run((a) => voidSettlement(a, id, reason));
+}
+export async function recordBalancePaymentAction(input: BalancePaymentInput) {
+  return run((a) => recordBalancePayment(a, input), ["/accounting", "/merchants", "/drivers"]);
 }

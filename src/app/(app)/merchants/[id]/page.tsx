@@ -20,6 +20,9 @@ import { StatCard } from "@/components/app/stat-card";
 import { CurrencyDisplay, FinancialSummaryCard } from "@/components/app/currency";
 import { MerchantStatement } from "@/components/app/merchant-statement";
 import { listAdvances } from "@/server/modules/finance/queries";
+import { balanceLimit } from "@/server/modules/finance/balances";
+import { financePolicy, postingEnabled } from "@/server/modules/finance/common";
+import { BalancePaymentButton } from "@/app/(app)/accounting/balance-payment";
 import { ADVANCE_TONE, humanize } from "@/lib/labels";
 import { OrderTable } from "@/components/app/order-table";
 import { FilterSelect, SearchInput } from "@/components/app/table-client";
@@ -45,6 +48,12 @@ export default async function MerchantPage({ params, searchParams }: { params: P
     merchantFinancials(id),
     tab === "finance" && hasPermission(actor.role, "accounting.view") ? listAdvances({ merchantId: id, take: 20 }) : Promise.resolve([]),
   ]);
+  const canPay = tab === "finance" && hasPermission(actor.role, "accounting.advances");
+  const curs = fin.ledgerBalances.map((b) => b.currency);
+  const limits = canPay
+    ? await Promise.all(curs.flatMap((cur) => (["MERCHANT_REPAYMENT", "MERCHANT_PAYOUT"] as const).map(async (kind) => ({ kind, cur, limit: (await balanceLimit(db, kind, id, cur)).limit }))))
+    : [];
+  const payable = limits.filter((l) => !l.limit.isZero());
   const c = (s: string[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count, 0);
   const total = byStatus.reduce((a, r) => a + r._count, 0);
   const base = `/merchants/${id}`;
@@ -180,6 +189,17 @@ export default async function MerchantPage({ params, searchParams }: { params: P
             footer={<span>Prepared into advances from Accounting → Merchant advances.</span>}
           />
           <div className="lg:col-span-2 space-y-4">
+            {payable.length > 0 && (
+              <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-[13px]">
+                <span className="font-medium">Balance payments</span>
+                {payable.map((l) => (
+                  <span key={`${l.kind}-${l.cur}`} className="inline-flex items-center gap-2">
+                    <span className="text-muted">{l.kind === "MERCHANT_REPAYMENT" ? "Owes us" : "Credit to pay"} <CurrencyDisplay amount={l.limit.toStorage()} currency={l.cur} className="font-medium text-fg" /></span>
+                    <BalancePaymentButton kind={l.kind} partyId={id} partyName={merchant.name} currency={l.cur} limit={l.limit.toStorage()} methods={financePolicy().paymentMethods} enabled={postingEnabled()} />
+                  </span>
+                ))}
+              </Card>
+            )}
             {(fin.ledgerBalances.length ? fin.ledgerBalances.map((b) => b.currency) : [merchant.defaultCurrency]).map((cur) => (
               <MerchantStatement key={cur} merchantId={merchant.id} currency={cur} />
             ))}
