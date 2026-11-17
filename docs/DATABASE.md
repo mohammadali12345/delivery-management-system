@@ -1,6 +1,6 @@
 # Database Design
 
-> Status: **Phase 1 + Phase 2/3 subset implemented** in `prisma/schema.prisma` and three migrations: `*_init`, `*_integrity_guards` and `*_custody_scanning`.
+> Status: **Phase 1–4 subset implemented** in `prisma/schema.prisma` and the migrations `*_init`, `*_integrity_guards`, `*_custody_scanning`, `*_dispatch_delivery_returns` and `*_backfill_cod_collected`.
 >
 > **Implemented tables:** users, sessions, driver_profiles, merchants, zones, fee_rules, settings, orders, order_events, **custody_events**, batches, batch_items, scan_events, **order_imports**, accounts, journal_entries, ledger_lines, audit_logs.
 >
@@ -17,7 +17,13 @@
 >   - CHECK constraints: pickup batches have a merchant; OPEN ⇔ `closedAt IS NULL`; `receivedInId` only on pickups.
 > - **Backfill:** existing orders received an initial custody history so that "latest custody event = current custody" holds for every order.
 >
-> **Planned later:** DeliveryAttempt, WhatsAppAction, MessageTemplate, ExchangeRate, MerchantAdvance (+ items and payments), FinancialAdjustment (+ allocations), DriverSettlement (+ items and cash receipts), Attachment.
+> **Added in Phase 4 (`*_dispatch_delivery_returns`, `*_backfill_cod_collected`):**
+> - **`delivery_attempts`** (append-only): clientActionId (unique), order, driver, recorded by, dispatch batch, outcome (`DELIVERED` / `FAILED` / `POSTPONED` / `CANCEL_REQUESTED`), reason, note, currency, expected and collected COD, postponed-until.
+> - **`orders`:** `assignedBatchId` (open dispatch run), `attemptCount`, `postponedUntil`, `codCollected`, `codDiscrepancy`, `cancelRequestedAt` / `cancelRequestedById` / `cancelRequestReason`, `returnedAt`.
+> - **`scan_events`:** new result `WRONG_BATCH`.
+> - **Guards:** one open `DISPATCH` and one open `RETURN_RECEIPT` per driver, one open `MERCHANT_RETURN` per merchant (partial unique indexes); dispatch and check-in batches need a driver, handovers a merchant (CHECK); collected COD ≥ 0; a delivered attempt must record the cash collected; a delivered order must have `codCollected` (pre-Phase-4 deliveries were backfilled with collected = expected).
+>
+> **Planned later:** WhatsAppAction, MessageTemplate, ExchangeRate, MerchantAdvance (+ items and payments), FinancialAdjustment (+ allocations), DriverSettlement (+ items and cash receipts), Attachment.
 >
 > **Changes made during implementation:**
 > - `Account.code` is a unique string key (e.g. `MERCHANT:<id>:USD`). PostgreSQL treats NULLs as distinct, so a unique `(type, ownerId, currency)` would not work for accounts without an owner.

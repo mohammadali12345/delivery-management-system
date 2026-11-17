@@ -133,6 +133,16 @@ enum ScanResult {
   INVALID_STATE
   /// The code matches several orders and none can be chosen safely.
   AMBIGUOUS
+  /// The package is assigned to a different dispatch run (another driver).
+  WRONG_BATCH
+}
+
+/// What a driver recorded for one delivery attempt.
+enum DeliveryOutcome {
+  DELIVERED
+  FAILED
+  POSTPONED
+  CANCEL_REQUESTED
 }
 
 enum AccountType {
@@ -170,6 +180,9 @@ model User {
   ordersHeld     Order[]        @relation("OrderCustodyHolder")
   ordersPicked   Order[]        @relation("OrderPickupAgent")
   ordersDriven   Order[]        @relation("OrderDriver")
+  cancelRequests Order[]        @relation("OrderCancelRequestedBy")
+  attemptsDriven DeliveryAttempt[] @relation("AttemptDriver")
+  attemptsMade   DeliveryAttempt[] @relation("AttemptRecordedBy")
   orderEvents    OrderEvent[]
   batchesHeld    Batch[]        @relation("BatchAssignee")
   batchesOpened  Batch[]        @relation("BatchOpenedBy")
@@ -331,11 +344,26 @@ model Order {
   driver        User?   @relation("OrderDriver", fields: [driverId], references: [id])
 
   cancelReason String?
+  /// Open dispatch run this order is assigned to (cleared when the run closes).
+  assignedBatchId String?
+  assignedBatch   Batch?   @relation("OrderAssignedBatch", fields: [assignedBatchId], references: [id])
+  /// Delivery outcome details recorded by the driver.
+  attemptCount    Int       @default(0)
+  postponedUntil  DateTime?
+  codCollected    Decimal?  @db.Decimal(18, 2)
+  /// Collected COD differs from the expected amount; awaits review (OPEN_QUESTIONS #9).
+  codDiscrepancy  Boolean   @default(false)
+  /// A driver's cancellation request waiting for Ops confirmation (OPEN_QUESTIONS #11).
+  cancelRequestedAt   DateTime?
+  cancelRequestedById String?
+  cancelRequestedBy   User?     @relation("OrderCancelRequestedBy", fields: [cancelRequestedById], references: [id])
+  cancelRequestReason String?
   pickedUpAt   DateTime?
   receivedAt   DateTime?
   dispatchedAt DateTime?
   deliveredAt  DateTime?
   cancelledAt  DateTime?
+  returnedAt   DateTime?
 
   /// Optimistic concurrency token for non-scan edits.
   version     Int      @default(0)
@@ -353,6 +381,7 @@ model Order {
   batchItems    BatchItem[]
   scanEvents  ScanEvent[]
   ledgerLines LedgerLine[]
+  attempts    DeliveryAttempt[]
 
   @@unique([merchantId, barcode])
   @@index([barcode])
@@ -363,6 +392,8 @@ model Order {
   @@index([driverId, status])
   @@index([phone])
   @@index([deliveredAt])
+  @@index([assignedBatchId])
+  @@index([cancelRequestedAt])
   @@map("orders")
 }
 
@@ -415,6 +446,8 @@ model Batch {
   items         BatchItem[]
   scanEvents    ScanEvent[]
   custodyEvents CustodyEvent[]
+  assigned      Order[]           @relation("OrderAssignedBatch")
+  attempts      DeliveryAttempt[]
 
   @@index([type, status, openedAt(sort: Desc)])
   @@map("batches")
@@ -487,6 +520,34 @@ model CustodyEvent {
   @@index([orderId, createdAt])
   @@index([toCustody, createdAt(sort: Desc)])
   @@map("custody_events")
+}
+
+/// One driver action on a delivery (delivered, failed, postponed, cancellation
+/// requested). Append-only. The client action id makes a retried request replay
+/// instead of recording twice.
+model DeliveryAttempt {
+  id             String          @id @default(cuid())
+  clientActionId String          @unique
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id])
+  driverId       String
+  driver         User            @relation("AttemptDriver", fields: [driverId], references: [id])
+  recordedById   String
+  recordedBy     User            @relation("AttemptRecordedBy", fields: [recordedById], references: [id])
+  batchId        String?
+  batch          Batch?          @relation(fields: [batchId], references: [id])
+  outcome        DeliveryOutcome
+  reason         String?
+  note           String?
+  currency       Currency
+  codExpected    Decimal         @db.Decimal(18, 2)
+  codCollected   Decimal?        @db.Decimal(18, 2)
+  postponedUntil DateTime?
+  createdAt      DateTime        @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([driverId, createdAt(sort: Desc)])
+  @@map("delivery_attempts")
 }
 
 /// One committed CSV/XLSX import. The idempotency key stops a double-submitted

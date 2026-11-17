@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MapPin, MessageCircle, Phone, Printer, Store } from "lucide-react";
+import { CircleAlert, MapPin, MessageCircle, Phone, Printer, Store, Truck } from "lucide-react";
 import { formatMoney, toDecimal } from "@/domain/money";
 import { tryNormalizePhone } from "@/domain/phone";
+import { waLink, WA_TEMPLATES } from "@/domain/whatsapp";
+import { getCompany } from "@/server/modules/settings/service";
 import { requirePermission } from "@/server/auth/guard";
 import { getOrder, orderAuditTrail } from "@/server/modules/orders/queries";
 import { hasPermission } from "@/domain/permissions";
-import { formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlays";
@@ -17,9 +19,12 @@ import { CurrencyDisplay } from "@/components/app/currency";
 import { CustodyPanel } from "@/components/app/custody-panel";
 import { editPolicy } from "@/server/modules/orders/edit";
 import { OrderActions } from "./order-actions";
+import { CancelActions } from "./delivery-actions";
 import { BATCH_TYPE_LABEL, batchHref } from "@/lib/labels";
 
 export const metadata = { title: "Order details" };
+
+const ATTEMPT_LABEL = { DELIVERED: "Delivered", FAILED: "Failed attempt", POSTPONED: "Postponed", CANCEL_REQUESTED: "Cancellation requested" } as const;
 
 const FEE_SOURCE: Record<string, string> = { OVERRIDE: "Manual override", MERCHANT_ZONE: "Merchant + area rule", MERCHANT: "Merchant rule", ZONE: "Area rule", GLOBAL: "Default rule", SEED: "Development seed" };
 
@@ -29,7 +34,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const order = await getOrder(actor, id);
   if (!order) notFound();
   const canEdit = editPolicy(actor, order).canEdit;
-  const auditTrail = hasPermission(actor.role, "audit.view") ? await orderAuditTrail(order.id) : null;
+  const [auditTrail, company] = await Promise.all([hasPermission(actor.role, "audit.view") ? orderAuditTrail(order.id) : null, getCompany()]);
+  const canCancel = hasPermission(actor.role, "orders.cancel") && ["IN_WAREHOUSE", "OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"].includes(order.status);
+  const wa = waLink(order.phone, WA_TEMPLATES.confirmDelivery({ ...order, merchantName: order.merchant.name }, company.name));
 
   const phone = tryNormalizePhone(order.phone);
   const net = toDecimal(order.codAmount.toString()).minus(toDecimal(order.deliveryFee.toString()));
@@ -57,15 +64,41 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               canVoid={canEdit && order.status === "REGISTERED" && order.custody === "AT_MERCHANT"}
               pendingValidation={canEdit && order.status === "PENDING_VALIDATION"}
             />
-            <Tip content="Customer WhatsApp messages arrive in Phase 6">
-              <span><Button variant="secondary" disabled><MessageCircle /> WhatsApp</Button></span>
-            </Tip>
+            {canCancel && <CancelActions id={order.id} request={order.cancelRequestReason} alreadyAdvanced={order.merchantFinStatus === "ADVANCE_APPROVED" || order.merchantFinStatus === "ADVANCE_PAID"} />}
+            {wa && (
+              <Button variant="secondary" asChild>
+                <a href={wa} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a>
+              </Button>
+            )}
             <Tip content="Printable labels arrive in a later phase">
               <span><Button variant="secondary" disabled><Printer /> Print</Button></span>
             </Tip>
           </>
         }
       />
+
+      {(order.cancelRequestedAt || order.codDiscrepancy || order.assignedBatch) && (
+        <div className="mb-4 space-y-2">
+          {order.cancelRequestedAt && (
+            <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-2.5 text-[13px] text-warning-fg">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              <span>Cancellation requested by {order.cancelRequestedBy?.name ?? "the driver"} on {formatDateTime(order.cancelRequestedAt)}: <b>{order.cancelRequestReason}</b>. Waiting for an operations decision.</span>
+            </div>
+          )}
+          {order.codDiscrepancy && (
+            <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-4 py-2.5 text-[13px] text-danger-fg">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              <span>COD discrepancy: expected {formatMoney(order.codAmount.toString(), order.currency)}, driver collected {order.codCollected ? formatMoney(order.codCollected.toString(), order.currency) : "—"}. Needs review (how it is settled with the merchant is open question #9).</span>
+            </div>
+          )}
+          {order.assignedBatch && (
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-[13px]">
+              <Truck className="mt-0.5 size-4 shrink-0 text-muted" />
+              <span>In dispatch run <Link href={`/dispatch/${order.assignedBatch.id}`} className="font-mono hover:text-primary">{order.assignedBatch.code}</Link> for {order.assignedBatch.assignee?.name}{order.custody === "AT_WAREHOUSE" ? " — waiting for its loading scan" : ""}.</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Three independent state dimensions */}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -147,6 +180,30 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </Card>
 
           <CustodyPanel order={order} />
+
+          {order.attempts.length > 0 && (
+            <Card className="overflow-hidden">
+              <CardHeader title="Delivery attempts" description="What drivers recorded, newest first" />
+              <ul className="divide-y divide-border">
+                {order.attempts.map((a) => (
+                  <li key={a.id} className="px-4 py-2.5 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{ATTEMPT_LABEL[a.outcome]}</span>
+                      {a.reason && <span className="text-muted">· {a.reason}</span>}
+                      <span className="ms-auto tabular text-[12px] text-subtle">{formatDateTime(a.createdAt)}</span>
+                    </div>
+                    <div className="mt-0.5 text-[12.5px] text-muted">
+                      {a.driver.name}
+                      {a.recordedBy.name !== a.driver.name ? ` (recorded by ${a.recordedBy.name})` : ""}
+                      {a.outcome === "DELIVERED" && a.codCollected ? ` · collected ${formatMoney(a.codCollected.toString(), a.currency)}` : ""}
+                      {a.postponedUntil ? ` · new date ${formatDate(a.postponedUntil)}` : ""}
+                      {a.note ? ` · ${a.note}` : ""}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="Handovers" description="Batches this order has been part of" />

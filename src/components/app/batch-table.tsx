@@ -19,7 +19,7 @@ export function BatchProgress({ done, total, missing }: { done: number; total: n
   );
 }
 
-export function BatchTable({ rows, hrefBase, searchParams, showMerchant = true }: { rows: BatchRow[]; hrefBase?: string; searchParams: SearchParams; showMerchant?: boolean }) {
+export function BatchTable({ rows, hrefBase, searchParams, showMerchant = true, assigneeHeader = "Assigned to" }: { rows: BatchRow[]; hrefBase?: string; searchParams: SearchParams; showMerchant?: boolean; assigneeHeader?: string }) {
   const columns: Column<BatchRow>[] = [
     {
       key: "code",
@@ -28,7 +28,7 @@ export function BatchTable({ rows, hrefBase, searchParams, showMerchant = true }
       cell: (b) => (hrefBase ? <Link href={`${hrefBase}/${b.id}`} className="font-mono text-[12.5px] font-medium hover:text-primary">{b.code}</Link> : <span className="font-mono text-[12.5px] font-medium">{b.code}</span>),
     },
     ...(showMerchant ? [{ key: "merchant", header: "Merchant", mobile: "subtitle" as const, cell: (b: BatchRow) => b.merchant?.name ?? <span className="text-subtle">Multiple</span> }] : []),
-    { key: "assignee", header: "Assigned to", mobile: "meta", cell: (b) => b.assignee?.name ?? "—" },
+    { key: "assignee", header: assigneeHeader, mobile: "meta", cell: (b) => b.assignee?.name ?? "—" },
     { key: "progress", header: "Scanned", mobile: "meta", cell: (b) => <BatchProgress done={b.scanned} total={b.expected} missing={b.missing} /> },
     { key: "missing", header: "Missing", align: "end", mobile: "hidden", cell: (b) => (b.missing ? <span className="tabular font-medium text-danger-fg">{b.missing}</span> : <span className="text-subtle">0</span>) },
     { key: "opened", header: "Opened", mobile: "hidden", cell: (b) => <span className="whitespace-nowrap text-muted">{formatDateTime(b.openedAt)}</span> },
@@ -48,7 +48,7 @@ export function BatchTable({ rows, hrefBase, searchParams, showMerchant = true }
 }
 
 /** Card for an open batch: who, where, and how far along. */
-export function BatchCard({ batch, href, subtitle }: { batch: BatchRow; href: string; subtitle?: React.ReactNode }) {
+export function BatchCard({ batch, href, title, subtitle }: { batch: BatchRow; href: string; title?: React.ReactNode; subtitle?: React.ReactNode }) {
   const pct = batch.expected ? Math.round((batch.scanned / batch.expected) * 100) : 0;
   return (
     <Link
@@ -58,7 +58,7 @@ export function BatchCard({ batch, href, subtitle }: { batch: BatchRow; href: st
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-mono text-[12.5px] font-medium text-muted group-hover:text-primary">{batch.code}</div>
-          <div className="mt-0.5 truncate text-[15px] font-semibold tracking-[-0.01em]">{batch.merchant?.name ?? "Warehouse receipt"}</div>
+          <div className="mt-0.5 truncate text-[15px] font-semibold tracking-[-0.01em]">{title ?? batch.merchant?.name ?? "Warehouse receipt"}</div>
           <div className="mt-0.5 truncate text-[12.5px] text-muted">{subtitle ?? batch.assignee?.name ?? "Unassigned"}</div>
         </div>
         <span className="tabular rounded-full bg-primary-soft px-2 py-0.5 text-[12px] font-semibold text-primary-soft-fg">{pct}%</span>

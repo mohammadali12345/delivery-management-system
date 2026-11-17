@@ -302,6 +302,8 @@ async function main() {
       custodyHolderId: holder,
       merchantFinStatus: fin,
       codStatus,
+      // Demo deliveries collected exactly the expected COD.
+      codCollected: status === "DELIVERED" ? cod : null,
       pickupAgentId: t.pickedUpAt ? pickupAgent.id : null,
       driverId: t.dispatchedAt ? driver.id : null,
       cancelReason,

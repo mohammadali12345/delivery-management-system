@@ -23,6 +23,7 @@ npm run check
 | `tests/unit/csv.test.ts` | Unit | CSV reader: quoted fields, escaped quotes, CRLF, BOM, `;` and tab delimiters; CSV writer round-trips and neutralises spreadsheet formulas (`=cmd()` → `'=cmd()`) |
 | `tests/integration/scanning.test.ts` | Integration | Pickup → warehouse workflow **scenarios A–G** (table below); one open pickup per merchant, including two racing creations; unknown and wrong-merchant codes logged without moving anything; database refuses custody changes that bypass the custody service, forbidden transitions and deletion of custody history |
 | `tests/integration/order-management.test.ts` | Integration | Editing before pickup (optimistic lock, audit, timeline); after pickup, identity fields locked and amount changes need ops permission + reason; void only before collection (removed from open pickup lists); validate / reject; CSV import preview with row-level errors (invalid phone, duplicates in file, already registered, unknown area), import committed **once** per idempotency key, merchants resolved per row and never mixed; real `.xlsx` file parsed; import refused without `orders.create` |
+| `tests/integration/delivery.test.ts` | Integration | Phase 4: assignment moves nothing; only assigned packages load (`WRONG_BATCH`, not assigned, unknown, duplicate); unloaded packages released at close; reassignment needs a reason and is audited; loaded packages cannot be unassigned; **6 concurrent loading scans → one custody move**; **two concurrent assignments of one package → one run**; role restrictions; delivered with full / different COD (reason required, discrepancy flagged, expected COD unchanged, no ledger lines); retried driver action replays; failed → postponed → delivered; only the holding driver acts, Ops on behalf with a note; cancel request → Ops confirm → check-in → merchant handover (wrong merchant and non-cancelled refused); missing return attributed to the driver; Ops-approved overnight keep (never for cancelled); request declined; warehouse cancellation removes the package from its run; cancelling an advanced order only flags `ADJUSTMENT_PENDING` (no journal); delivered / uncollected orders cannot be cancelled; custody integrity after the full chain |
 | `tests/integration/orders.test.ts` | Integration | Order registration (tracking codes, E.164 phones, fee snapshot, timeline event); changing the default fee never alters existing orders; per-merchant barcode uniqueness; validation messages; fee override needs financial permission; merchants, drivers and accountants cannot register orders; order history is append-only; **merchant data isolation** (scenario 13); driver and pickup scoping; Argon2 hashing; user-admin rules |
 
 ### Workflow scenarios A–G (`tests/integration/scanning.test.ts`)
@@ -37,7 +38,19 @@ npm run check
 | F | Pickup, data-entry and driver users attempt warehouse scans; a pickup employee scans into a colleague's batch | `ForbiddenError` from the backend; no scan event, no custody change |
 | G | Mixed workflow then integrity check | Latest custody event equals current custody and holder for every order; every status is compatible with its custody; every custody movement has a timeline entry |
 
-## Latest results (2026-10-28, Phase 2 + 3)
+## Latest results (2026-11-17, Phase 4)
+
+| Check | Result |
+|---|---|
+| `npm run test` | **82 / 82 passed** (7 files) |
+| `npm run typecheck` / `npm run lint` | Pass, no errors or warnings |
+| `npm run smoke` (route × role) | 45 routes × 8 roles = 344 checks, 0 mismatches, no server errors (2 routes skipped: no return check-in / handover record in the dev data yet) |
+| Migrations | 5 migrations applied to the dev database; the test setup applies all of them to an empty schema on every run |
+| Browser checks | Pass: dispatch assign / unassign (with reason), loading scans (not assigned → refused, loaded, duplicate), review & close with 1 not loaded, manifest, driver app at 375 px (delivered with a different amount + reason, cash page, no horizontal overflow), returns queues |
+
+`npm run smoke` is the role smoke test, now a script in the repository (`scripts/smoke-routes.ts`). It reads the permission each page requires from the source, signs in one seed user per role with a short-lived session, and compares the outcome with the permission matrix. It needs the running dev server and refuses non-local databases.
+
+## Results (2026-10-28, Phase 2 + 3)
 
 | Check | Result |
 |---|---|
@@ -72,7 +85,7 @@ Phase 1 browser checks covered:
 - mobile layout at 375 px (no horizontal overflow, card tables, drawer navigation);
 - driver app sign-in.
 
-The role smoke test is a development script, not part of `npm run test`. It needs the running dev server. Phase 8 will turn it into Playwright E2E tests.
+The role smoke test (`npm run smoke`) is not part of `npm run test` because it needs the running dev server.
 
 ## Not yet covered
 

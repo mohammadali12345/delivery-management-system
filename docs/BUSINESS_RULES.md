@@ -1,6 +1,6 @@
 # Business Rules, Workflow & State Machines
 
-> Status: **§2.2 custody, §3.1 registration, §3.2 pickup and §3.3 warehouse receiving are implemented (Phase 2 + 3)** — see the "Implemented" notes in those sections. Dispatch, delivery, returns and every financial rule remain proposals. Items marked ❓ depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+> Status: **§2.2 custody, §3.1 registration, §3.2 pickup, §3.3 warehouse receiving (Phase 2 + 3) and §3.4 dispatch, §3.5 delivery, §3.6 returns (Phase 4) are implemented** — see the "Implemented" notes in those sections. Every financial rule remains a proposal. Items marked ❓ depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## 1. End-to-end operational workflow
 
@@ -62,6 +62,9 @@ stateDiagram-v2
   OUT_FOR_DELIVERY --> ATTEMPTED
   OUT_FOR_DELIVERY --> POSTPONED
   ATTEMPTED --> OUT_FOR_DELIVERY: retry (same shift, driver keeps it)
+  ATTEMPTED --> POSTPONED: customer sets a new date
+  POSTPONED --> ATTEMPTED: new date missed
+  OUT_FOR_DELIVERY --> IN_WAREHOUSE: checked back in without an outcome
   ATTEMPTED --> IN_WAREHOUSE: scanned back
   POSTPONED --> IN_WAREHOUSE: scanned back
   POSTPONED --> OUT_FOR_DELIVERY: re-dispatched
@@ -197,16 +200,35 @@ NOT_COLLECTED → NOT_APPLICABLE (cancelled)
 - Orders become `OUT_FOR_DELIVERY` + `WITH_DRIVER` **only when the loading scan confirms them**, not when assigned.
 - Unscanned assigned orders stay in warehouse and are flagged on the batch. Printable manifest (PDF).
 
+**Implemented (Phase 4):**
+- A dispatch run is a `DISPATCH` batch for one driver; one open run per driver (partial unique index). `orders.assignedBatchId` points at the open run an order is in, so an order is in at most one open run. Assignment needs `dispatch.manage` (Ops, Warehouse, Super Admin) and an `IN_WAREHOUSE` / `AT_WAREHOUSE` order.
+- Moving an unloaded order to another driver's run needs a reason (audited); loaded orders cannot be reassigned or unassigned — they come back through a check-in.
+- Loading scan results: `OK` (assigned here → `WITH_DRIVER`, `OUT_FOR_DELIVERY`, `driverId`, `dispatchedAt`), `WRONG_BATCH` (assigned to another driver), `INVALID_STATE` (not assigned / cancelled / not in the warehouse), `DUPLICATE`, `UNKNOWN`, `AMBIGUOUS`.
+- Closing a run: unloaded orders are marked "not loaded" and released (note required); nothing loaded → run `CANCELLED`.
+
 ### 3.5 Delivery (driver)
 - Allowed driver actions: Delivered, Attempted (reason), Postponed (new date), Return requested (reason), Note, Call, Maps, WhatsApp.
 - Delivered records: timestamp, driver, COD expected (read-only), COD collected, payment method, currency ❓.
 - If collected ≠ expected, the driver must pick a reason; the order goes to `discrepancyStatus = PENDING_REVIEW`. The driver **cannot** edit the expected COD. Approved discrepancies create a merchant adjustment (if the merchant was over-advanced) or a driver shortage.
 - Cancellation: driver submits "return requested"; Ops/merchant confirmation sets `CANCELLED` ❓ (configurable: auto-confirm for certain reasons).
 
+**Implemented (Phase 4):**
+- Driver actions are allowed only while the driver holds the package (`WITH_DRIVER`, holder = driver). Ops (`dispatch.manage` + `delivery.update`) may record on a driver's behalf, with a note. Each action is an append-only `delivery_attempts` row keyed by a client action id (retries replay).
+- **Delivered:** cash received is required (pre-filled with the COD; the expected COD is never editable). A different amount needs a reason and sets `codDiscrepancy` for review — how a discrepancy is settled with the merchant is OPEN_QUESTIONS #9, so there is no financial effect yet. `codStatus` → `HELD_BY_DRIVER` (or `NOT_APPLICABLE` when nothing was collected). Payment is recorded in the order's currency only (no FX, OPEN_QUESTIONS #4) and as cash (OPEN_QUESTIONS #8).
+- **Not delivered:** reason required → `ATTEMPTED`, `attemptCount + 1`. **Postponed:** new date (not in the past) + reason → `POSTPONED`.
+- **Cancellation (OPEN_QUESTIONS #11 default):** the driver requests; Ops (`orders.cancel`) confirms or declines. Ops may also cancel directly. Cancellable: `IN_WAREHOUSE`, `OUT_FOR_DELIVERY`, `ATTEMPTED`, `POSTPONED` (never-collected orders are voided instead; delivered orders cannot be cancelled). Effects: `CANCELLED`, `codStatus` → `NOT_APPLICABLE`, return stage `RETURN_PENDING` (or `RECEIVED_AT_WAREHOUSE` if already in the warehouse, and removed from any open run). Merchant finance: `ELIGIBLE` → `NOT_ELIGIBLE`; already advanced → `ADJUSTMENT_PENDING`, **a flag only — nothing is reversed or posted**. An order in a draft advance must be removed from the draft first.
+- Orders with 3+ failed attempts are listed for an Ops decision.
+
 ### 3.6 Returns
 - Cancelled orders held by drivers must be scanned into a `RETURN_RECEIPT` batch at the warehouse.
 - Return to merchant happens via a `MERCHANT_RETURN` batch (often combined with a new pickup at the same merchant — two batches, same trip).
 - Missing return detection: cancelled orders with custody `WITH_DRIVER` older than N hours appear in the attention list and block the driver's settlement from being marked "clean".
+
+**Implemented (Phase 4):**
+- **Driver check-in** (`RETURN_RECEIPT`, one open per driver): expected = everything the driver holds that is not delivered. Cancelled → return stage `RECEIVED_AT_WAREHOUSE`; failed / postponed / still out for delivery → `IN_WAREHOUSE` (ready for a new run). Another driver's package is accepted as "not on list" (it is physically here). Delivered packages are refused.
+- Closing: packages not brought back become `MISSING` with the driver as last holder (note required), unless an Ops user approves that the driver keeps undelivered **non-cancelled** packages (OPEN_QUESTIONS #10 default: scan back every evening unless Ops approves).
+- **Merchant handover** (`MERCHANT_RETURN`, one open per merchant; `returns.handover`: Ops, Warehouse, Super Admin, and Pickup for handovers assigned to them): expected = the merchant's cancelled packages in the warehouse (staged as `READY_FOR_MERCHANT`). Scans → custody `RETURNED_TO_MERCHANT`, return stage `RETURNED_TO_MERCHANT`, `returnedAt`. Other merchants' packages (`WRONG_MERCHANT`) and non-cancelled packages are refused.
+- `CLOSED` (return finance resolved) is set in Phase 5 once the return-fee policy is decided.
 
 ### 3.7 Driver settlement
 - One open settlement per driver at a time. It includes all deliveries with `codStatus = HELD_BY_DRIVER` not yet in a confirmed settlement (DB unique: a delivery belongs to at most one settlement).

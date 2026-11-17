@@ -1,4 +1,4 @@
-// Read-only batch view shared by pickup, warehouse receipt and dispatch batches.
+// Read-only batch view shared by every batch type.
 import Link from "next/link";
 import { CircleCheck, CircleHelp, Clock, TriangleAlert } from "lucide-react";
 import type { BatchFull } from "@/server/modules/batches/queries";
@@ -50,7 +50,7 @@ export function BatchDetail({ batch }: { batch: BatchFull }) {
                     <span className="font-mono text-[12px] text-subtle">{i.order.barcode}</span>
                     <span className="min-w-0 flex-1 truncate text-muted">
                       {i.order.customerName} · {i.order.zone.name}
-                      {batch.type !== "PICKUP" && <> · {i.order.merchant.name}</>}
+                      {batch.type !== "PICKUP" && batch.type !== "MERCHANT_RETURN" && <> · {i.order.merchant.name}</>}
                     </span>
                     <CurrencyDisplay amount={i.order.codAmount} currency={i.order.currency} className="text-[12.5px]" />
                     <CustodyBadge custody={i.order.custody} />
@@ -71,7 +71,7 @@ export function BatchDetail({ batch }: { batch: BatchFull }) {
             {[
               ["Status", <Badge key="s" tone={open ? "warning" : batch.status === "CLOSED" ? "success" : "neutral"}>{batch.status.toLowerCase()}</Badge>],
               ["Merchant", batch.merchant?.name ?? "Multiple"],
-              ["Assigned to", batch.assignee?.name ?? "—"],
+              [batch.type === "DISPATCH" || batch.type === "RETURN_RECEIPT" ? "Driver" : "Assigned to", batch.assignee?.name ?? "—"],
               ["Opened by", batch.openedBy.name],
               ["Opened", formatDateTime(batch.openedAt)],
               ["Closed", batch.closedAt ? `${formatDateTime(batch.closedAt)}${batch.closedBy ? ` · ${batch.closedBy.name}` : ""}` : "—"],

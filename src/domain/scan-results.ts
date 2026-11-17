@@ -10,6 +10,7 @@ export const SCAN_RESULT_META: Record<ScanResult, { label: string; tone: ScanTon
   INVALID_STATE: { label: "Wrong status", tone: "error" },
   WRONG_MERCHANT: { label: "Wrong merchant", tone: "error" },
   AMBIGUOUS: { label: "Ambiguous", tone: "error" },
+  WRONG_BATCH: { label: "Other driver", tone: "error" },
   UNKNOWN: { label: "Unknown", tone: "error" },
 };
 

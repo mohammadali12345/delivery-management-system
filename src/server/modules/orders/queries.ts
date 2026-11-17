@@ -68,6 +68,8 @@ export async function listOrders(actor: Actor, f: OrderListFilters) {
         id: true, trackingCode: true, barcode: true, customerName: true, phone: true, address: true, city: true,
         codAmount: true, currency: true, deliveryFee: true, status: true, custody: true, returnStage: true,
         merchantFinStatus: true, codStatus: true, createdAt: true, receivedAt: true, isDemo: true,
+        attemptCount: true, postponedUntil: true, cancelRequestedAt: true, cancelRequestReason: true, codDiscrepancy: true,
+        assignedBatch: { select: { id: true, code: true, assignee: { select: { id: true, name: true } } } },
         merchant: { select: { id: true, name: true, code: true } },
         custodyHolder: { select: { id: true, name: true } },
         zone: { select: { id: true, name: true } },
@@ -91,6 +93,9 @@ export async function getOrder(actor: Actor, id: string) {
       custodyHolder: { select: { id: true, name: true, role: true } },
       createdBy: { select: { name: true } },
       feeRule: { select: { scope: true } },
+      cancelRequestedBy: { select: { name: true } },
+      assignedBatch: { select: { id: true, code: true, assignee: { select: { name: true } } } },
+      attempts: { orderBy: { createdAt: "desc" }, include: { driver: { select: { name: true } }, recordedBy: { select: { name: true } } } },
       events: { orderBy: { createdAt: "desc" }, include: { actor: { select: { name: true } } } },
       batchItems: { include: { batch: { select: { id: true, code: true, type: true, status: true } } }, orderBy: { batch: { openedAt: "asc" } } },
       custodyEvents: {

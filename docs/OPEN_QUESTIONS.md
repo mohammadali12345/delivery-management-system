@@ -8,7 +8,12 @@
 > - **#15:** the UI is RTL-ready with English text.
 > - **#16:** placeholder brand "Relay".
 >
-> **Nothing from #1, #2, #4–#11 has been implemented.** Those are the financial and operational policies.
+> **Phase 4 provisional operational defaults (no financial effect, easy to change):**
+> - **#9:** a different amount collected is recorded with a reason and flagged as a COD discrepancy for review. No adjustment is created.
+> - **#10:** drivers check in everything undelivered; Ops can approve that a driver keeps non-cancelled packages overnight. Cancelled packages must always come back.
+> - **#11:** the driver requests a cancellation and Ops confirms or declines; 3 failed attempts put the order in the "Needs decision" queue.
+>
+> **Nothing from #1, #2, #4–#8 has been implemented.** Those are the financial policies.
 
 Each question has a **recommended default**. If the client agrees with a default, reply "OK" for that number. Questions 1–8 block financial implementation (Phase 5) and must be settled before it starts; the others can be settled later.
 

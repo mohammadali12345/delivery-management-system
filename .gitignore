@@ -35,3 +35,7 @@ uploads/
 
 # client documents (kept out of the source repository)
 proposal/
+
+# Local helper scripts and editor/agent settings
+scripts/_*.tmp.*
+.claude/

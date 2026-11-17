@@ -1,9 +1,15 @@
 "use server";
-// Server actions for pickup batches, warehouse receipts and recorded scans.
+// Server actions for batches (pickup, warehouse receipt, dispatch, return
+// check-in, merchant handover), recorded scans, delivery outcomes and cancellations.
 // Authorisation is enforced inside the services; these only translate errors.
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
+import { InvalidTransitionError } from "@/domain/state/machine";
 import { ForbiddenError, getActor, UnauthenticatedError } from "@/server/auth/guard";
+import { db } from "@/server/db";
+import { assignToDriver, closeDispatchRun, unassignOrders } from "@/server/modules/dispatch/service";
+import { cancelOrder, DeliveryError, recordOutcome, rejectCancelRequest, type OutcomeInput } from "@/server/modules/delivery/service";
+import { closeMerchantReturn, closeReturnReceipt, createMerchantReturn, createReturnReceipt } from "@/server/modules/returns/service";
 import { recordScan, ScanError, type ScanRequest, type ScanResponse } from "@/server/modules/scanning/engine";
 import {
   BatchError,
@@ -24,7 +30,8 @@ async function run<T>(fn: (actor: NonNullable<Awaited<ReturnType<typeof getActor
   } catch (e) {
     if (e instanceof ForbiddenError || e instanceof UnauthenticatedError) return { ok: false, error: "You are not allowed to do this" };
     if (e instanceof BatchError) return { ok: false, error: e.message, existingId: e.existingId };
-    if (e instanceof ScanError) return { ok: false, error: e.message };
+    if (e instanceof ScanError || e instanceof DeliveryError) return { ok: false, error: e.message };
+    if (e instanceof InvalidTransitionError) return { ok: false, error: "This change is not allowed in the order's current state" };
     if (e instanceof ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
     throw e;
   }
@@ -46,11 +53,6 @@ export async function refreshPickupAction(batchId: string) {
   return r;
 }
 
-export async function closePickupAction(batchId: string, note: string) {
-  const r = await run((actor) => closePickupBatch(actor, batchId, { note }));
-  if (r.ok) revalidatePath("/pickup");
-  return r;
-}
 
 export async function createReceiptAction(pickupBatchIds: string[]) {
   const r = await run((actor) => createReceipt(actor, { pickupBatchIds }));
@@ -58,8 +60,61 @@ export async function createReceiptAction(pickupBatchIds: string[]) {
   return r;
 }
 
-export async function closeReceiptAction(batchId: string, note: string) {
-  const r = await run((actor) => closeReceipt(actor, batchId, { note }));
-  if (r.ok) revalidatePath("/warehouse");
+/** Review & close for any batch type. */
+export async function closeBatchAction(batchId: string, note: string, opts: { keepWithDriver?: boolean } = {}) {
+  const r = await run(async (actor) => {
+    const b = await db.batch.findUnique({ where: { id: batchId }, select: { type: true } });
+    if (!b) throw new BatchError("Batch not found");
+    switch (b.type) {
+      case "PICKUP": return closePickupBatch(actor, batchId, { note });
+      case "WAREHOUSE_RECEIPT": return closeReceipt(actor, batchId, { note });
+      case "DISPATCH": return closeDispatchRun(actor, batchId, note);
+      case "RETURN_RECEIPT": return closeReturnReceipt(actor, batchId, { note, keepWithDriver: opts.keepWithDriver });
+      case "MERCHANT_RETURN": return closeMerchantReturn(actor, batchId, note);
+    }
+  });
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function assignAction(input: { driverId: string; orderIds: string[]; reassignReason?: string }) {
+  const r = await run((actor) => assignToDriver(actor, input));
+  if (r.ok) revalidatePath("/dispatch");
+  return r;
+}
+
+export async function unassignAction(input: { orderIds: string[]; reason: string }) {
+  const r = await run((actor) => unassignOrders(actor, input));
+  if (r.ok) revalidatePath("/dispatch", "layout");
+  return r;
+}
+
+export async function createReturnReceiptAction(driverId: string) {
+  const r = await run((actor) => createReturnReceipt(actor, { driverId }));
+  if (r.ok) revalidatePath("/returns");
+  return r;
+}
+
+export async function createMerchantReturnAction(input: { merchantId: string; assigneeId: string }) {
+  const r = await run((actor) => createMerchantReturn(actor, input));
+  if (r.ok) revalidatePath("/returns");
+  return r;
+}
+
+export async function deliveryOutcomeAction(input: OutcomeInput) {
+  const r = await run((actor) => recordOutcome(actor, input));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function cancelOrderAction(orderId: string, reason: string) {
+  const r = await run((actor) => cancelOrder(actor, { orderId, reason }));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function rejectCancelRequestAction(orderId: string, reason: string) {
+  const r = await run((actor) => rejectCancelRequest(actor, { orderId, reason }));
+  if (r.ok) revalidatePath("/", "layout");
   return r;
 }

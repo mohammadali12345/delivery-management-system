@@ -15,9 +15,11 @@ export const lifecycle = defineMachine<OrderStatus>("lifecycle", {
   VOIDED: [],
   PICKED_UP: ["IN_WAREHOUSE", "CANCELLED"],
   IN_WAREHOUSE: ["OUT_FOR_DELIVERY", "CANCELLED"],
-  OUT_FOR_DELIVERY: ["DELIVERED", "ATTEMPTED", "POSTPONED", "CANCELLED"],
-  ATTEMPTED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED"],
-  POSTPONED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED"],
+  // → IN_WAREHOUSE: brought back on a return check-in without a recorded outcome.
+  OUT_FOR_DELIVERY: ["DELIVERED", "ATTEMPTED", "POSTPONED", "CANCELLED", "IN_WAREHOUSE"],
+  // ATTEMPTED ↔ POSTPONED: the driver still holds it and the customer sets a new date (or misses it).
+  ATTEMPTED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "POSTPONED"],
+  POSTPONED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "ATTEMPTED"],
   DELIVERED: [],
   CANCELLED: [],
 });

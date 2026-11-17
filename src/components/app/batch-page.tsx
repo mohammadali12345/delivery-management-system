@@ -1,6 +1,8 @@
-// Server wrapper shared by /pickup/[id] and /warehouse/receive/[id]: an open batch
-// the viewer may scan into shows the live workspace; otherwise the read-only detail.
+// Server wrapper shared by every batch page (pickup, warehouse receipt, dispatch
+// run, return check-in, merchant handover): an open batch the viewer may scan
+// into shows the live workspace; otherwise the read-only detail.
 import Link from "next/link";
+import { Printer } from "lucide-react";
 import { hasPermission } from "@/domain/permissions";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
 import type { Actor } from "@/server/auth/guard";
@@ -8,9 +10,10 @@ import { batchProgress, type BatchFull } from "@/server/modules/batches/queries"
 import { scanPermission } from "@/server/modules/scanning/engine";
 import { formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/button";
 import { PageBody, PageHeader } from "./page";
 import { BatchDetail } from "./batch-detail";
-import { BatchLiveProvider, BatchWorkspace, CloseBatchButton, RefreshExpectedButton, type WorkspaceItem } from "./batch-workspace";
+import { BatchLiveProvider, BatchWorkspace, CloseBatchButton, RefreshExpectedButton, type Kind, type WorkspaceItem } from "./batch-workspace";
 
 export function canScanBatch(actor: Actor, batch: Pick<BatchFull, "type" | "assigneeId">) {
   const perm = scanPermission(batch.type);
@@ -19,13 +22,19 @@ export function canScanBatch(actor: Actor, batch: Pick<BatchFull, "type" | "assi
 }
 
 export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFull }) {
-  const kind = batch.type as "PICKUP" | "WAREHOUSE_RECEIPT";
+  const kind: Kind = batch.type;
   const live = batch.status === "OPEN" && canScanBatch(actor, batch);
   const progress = await batchProgress(batch.id);
 
   const description =
     kind === "PICKUP" ? (
       <>Pickup from <span className="font-medium text-fg">{batch.merchant?.name}</span> · assigned to {batch.assignee?.name ?? "—"} · opened {formatDateTime(batch.openedAt)}</>
+    ) : kind === "DISPATCH" ? (
+      <>Delivery run for <span className="font-medium text-fg">{batch.assignee?.name}</span> · opened {formatDateTime(batch.openedAt)} by {batch.openedBy.name}. A package is handed to the driver only by its loading scan.</>
+    ) : kind === "RETURN_RECEIPT" ? (
+      <>Check-in of everything <span className="font-medium text-fg">{batch.assignee?.name}</span> brings back: returns, failed and postponed deliveries · opened {formatDateTime(batch.openedAt)}</>
+    ) : kind === "MERCHANT_RETURN" ? (
+      <>Returned packages handed back to <span className="font-medium text-fg">{batch.merchant?.name}</span> by {batch.assignee?.name ?? "—"} · opened {formatDateTime(batch.openedAt)}</>
     ) : batch.sources.length ? (
       <>
         Receiving {batch.sources.length} pickup batch{batch.sources.length > 1 ? "es" : ""}:{" "}
@@ -59,12 +68,15 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
         meta={<Badge tone={batch.status === "OPEN" ? "warning" : batch.status === "CLOSED" ? "success" : "neutral"}>{batch.status.toLowerCase()}</Badge>}
         description={description}
         actions={
-          live && (
-            <>
-              {kind === "PICKUP" && <RefreshExpectedButton batchId={batch.id} />}
-              <CloseBatchButton batch={{ id: batch.id, code: batch.code, type: kind }} />
-            </>
-          )
+          <>
+            {kind === "DISPATCH" && (
+              <Button variant="secondary" asChild>
+                <Link href={`/dispatch/${batch.id}/manifest`}><Printer /> Manifest</Link>
+              </Button>
+            )}
+            {live && kind === "PICKUP" && <RefreshExpectedButton batchId={batch.id} />}
+            {live && <CloseBatchButton batch={{ id: batch.id, code: batch.code, type: kind }} canKeepWithDriver={hasPermission(actor.role, "dispatch.manage")} />}
+          </>
         }
       />
       {live ? (

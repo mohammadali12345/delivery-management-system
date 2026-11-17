@@ -13,7 +13,7 @@ export async function listDrivers() {
   const [active, outcomes, cod] = await Promise.all([
     db.order.groupBy({ by: ["custodyHolderId"], where: { custodyHolderId: { in: ids }, custody: "WITH_DRIVER" }, _count: true }),
     db.order.groupBy({ by: ["driverId", "status"], where: { driverId: { in: ids }, status: { in: ["DELIVERED", "CANCELLED"] }, OR: [{ deliveredAt: { gte: since } }, { cancelledAt: { gte: since } }] }, _count: true }),
-    db.order.groupBy({ by: ["driverId", "currency"], where: { driverId: { in: ids }, codStatus: "HELD_BY_DRIVER" }, _sum: { codAmount: true } }),
+    db.order.groupBy({ by: ["driverId", "currency"], where: { driverId: { in: ids }, codStatus: "HELD_BY_DRIVER" }, _sum: { codCollected: true } }),
   ]);
   return drivers.map((d) => {
     const delivered = outcomes.find((o) => o.driverId === d.id && o.status === "DELIVERED")?._count ?? 0;
@@ -24,7 +24,7 @@ export async function listDrivers() {
       delivered30: delivered,
       cancelled30: cancelled,
       rate: delivered + cancelled ? delivered / (delivered + cancelled) : null,
-      codHeld: cod.filter((c) => c.driverId === d.id).map((c) => ({ currency: c.currency, amount: c._sum.codAmount?.toFixed(2) ?? "0" })),
+      codHeld: cod.filter((c) => c.driverId === d.id).map((c) => ({ currency: c.currency, amount: c._sum.codCollected?.toFixed(2) ?? "0" })),
     };
   });
 }

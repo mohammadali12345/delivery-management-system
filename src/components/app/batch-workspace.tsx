@@ -1,6 +1,7 @@
 "use client";
-// Recorded scanning workspace shared by pickup batches and warehouse receipts
-// (and, later, dispatch / returns). Built for keyboard-wedge scanners:
+// Recorded scanning workspace shared by every batch type: pickup, warehouse
+// receipt, dispatch loading, return check-in and merchant handover. Built for
+// keyboard-wedge scanners:
 // - the input is never disabled; codes are queued and sent one at a time in order
 // - every code gets a clientScanId; network failures are retried with the SAME id,
 //   so the server replays instead of recording twice
@@ -13,7 +14,7 @@ import { toast } from "sonner";
 import type { ScanResponse } from "@/server/modules/scanning/engine";
 import type { BatchProgress } from "@/server/modules/batches/queries";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
-import { closePickupAction, closeReceiptAction, refreshPickupAction, scanAction } from "@/app/(app)/batches/actions";
+import { closeBatchAction, refreshPickupAction, scanAction } from "@/app/(app)/batches/actions";
 import { cn, formatTime } from "@/lib/utils";
 import { Badge, Card, Kbd, Label, Textarea } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -32,15 +33,17 @@ export type WorkspaceItem = {
   scannedAt: string | null;
 };
 
-type Kind = "PICKUP" | "WAREHOUSE_RECEIPT";
+export type Kind = "PICKUP" | "WAREHOUSE_RECEIPT" | "DISPATCH" | "RETURN_RECEIPT" | "MERCHANT_RETURN";
 
-const VERB: Record<Kind, { done: string; doneShort: string; remaining: string; closeTitle: string; missingHelp: string }> = {
+const VERB: Record<Kind, { done: string; doneShort: string; remaining: string; closeTitle: string; missingHelp: string; notePlaceholder: string; emptyCancels?: string }> = {
   PICKUP: {
     done: "Collected",
     doneShort: "collected",
     remaining: "Still at merchant",
     closeTitle: "Review & close pickup",
     missingHelp: "Packages not scanned stay at the merchant and are expected again in the next pickup.",
+    notePlaceholder: "e.g. Merchant could not find 2 parcels",
+    emptyCancels: "Nothing was collected — the batch will be recorded as cancelled.",
   },
   WAREHOUSE_RECEIPT: {
     done: "Received",
@@ -48,6 +51,33 @@ const VERB: Record<Kind, { done: string; doneShort: string; remaining: string; c
     remaining: "Not yet received",
     closeTitle: "Review & close receipt",
     missingHelp: "Packages not scanned are marked MISSING (last held by the pickup employee) and appear in the missing-packages queue.",
+    notePlaceholder: "e.g. Not in the handover bag — checked the van",
+  },
+  DISPATCH: {
+    done: "Loaded",
+    doneShort: "loaded",
+    remaining: "Not loaded yet",
+    closeTitle: "Review & close loading",
+    missingHelp: "Packages not loaded stay in the warehouse and become free to assign again.",
+    notePlaceholder: "e.g. Two parcels not found on the shelf",
+    emptyCancels: "Nothing was loaded — the run will be recorded as cancelled.",
+  },
+  RETURN_RECEIPT: {
+    done: "Checked in",
+    doneShort: "checked in",
+    remaining: "Still with driver",
+    closeTitle: "Review & close check-in",
+    missingHelp: "Packages the driver did not bring back are marked MISSING (still attributed to the driver) and appear in the missing-packages queue.",
+    notePlaceholder: "e.g. Driver says the customer kept it — checking",
+  },
+  MERCHANT_RETURN: {
+    done: "Handed over",
+    doneShort: "handed over",
+    remaining: "Not handed over",
+    closeTitle: "Review & close handover",
+    missingHelp: "Packages not handed over stay in the warehouse and are listed again in the next handover.",
+    notePlaceholder: "e.g. Merchant will collect the rest next week",
+    emptyCancels: "Nothing was handed over — the handover will be recorded as cancelled.",
   },
 };
 
@@ -259,7 +289,7 @@ export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; 
           </div>
         </Card>
       </div>
-      <ItemsPanel items={all} verbs={verbs} showMerchant={batch.type === "WAREHOUSE_RECEIPT"} />
+      <ItemsPanel items={all} verbs={verbs} showMerchant={batch.type === "WAREHOUSE_RECEIPT" || batch.type === "DISPATCH" || batch.type === "RETURN_RECEIPT"} />
     </div>
   );
 }
@@ -387,13 +417,14 @@ function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceItem[]; ve
 }
 
 /** Review & close: shows what is still unscanned and requires a note if anything is. */
-export function CloseBatchButton({ batch }: { batch: { id: string; code: string; type: Kind } }) {
+export function CloseBatchButton({ batch, canKeepWithDriver = false }: { batch: { id: string; code: string; type: Kind }; canKeepWithDriver?: boolean }) {
   const router = useRouter();
   const { items, progress } = useLive();
   const remaining = [...items.values()].filter((i) => i.result === "PENDING");
   const verbs = VERB[batch.type];
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const needNote = progress.pending > 0;
   const collected = progress.scanned + progress.unexpected;
@@ -401,7 +432,7 @@ export function CloseBatchButton({ batch }: { batch: { id: string; code: string;
   async function submit() {
     setBusy(true);
     try {
-      const r = batch.type === "PICKUP" ? await closePickupAction(batch.id, note) : await closeReceiptAction(batch.id, note);
+      const r = await closeBatchAction(batch.id, note, { keepWithDriver: keep });
       if (!r.ok) return void toast.error(r.error);
       toast.success(`${batch.code} closed`);
       setOpen(false);
@@ -429,8 +460,8 @@ export function CloseBatchButton({ batch }: { batch: { id: string; code: string;
             </div>
           ))}
         </div>
-        {batch.type === "PICKUP" && collected === 0 && (
-          <p className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[12.5px] text-warning-fg">Nothing was collected — the batch will be recorded as cancelled.</p>
+        {verbs.emptyCancels && collected === 0 && (
+          <p className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[12.5px] text-warning-fg">{verbs.emptyCancels}</p>
         )}
         {needNote && (
           <>
@@ -444,7 +475,16 @@ export function CloseBatchButton({ batch }: { batch: { id: string; code: string;
               ))}
             </ul>
             <Label htmlFor="close-note">Note (required)</Label>
-            <Textarea id="close-note" className="mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder={batch.type === "PICKUP" ? "e.g. Merchant could not find 2 parcels" : "e.g. Not in the handover bag — checked the van"} />
+            <Textarea id="close-note" className="mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder={verbs.notePlaceholder} />
+            {batch.type === "RETURN_RECEIPT" && canKeepWithDriver && (
+              <div className="mt-3 rounded-md border border-border bg-surface-2 px-3 py-2.5">
+                <label className="flex items-start gap-2 text-[12.5px] font-medium">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-[var(--primary)]" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+                  The driver keeps undelivered packages until the next run (approved)
+                </label>
+                <p className="mt-1 ps-6 text-[12px] text-muted">Cancelled packages are never kept: if not brought back they are marked missing.</p>
+              </div>
+            )}
           </>
         )}
         <div className="mt-4 flex justify-end gap-2">

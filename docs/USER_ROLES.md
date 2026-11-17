@@ -44,6 +44,8 @@ Notes:
 8. Own profile only.
 9. Can propose; Super Admin activates (or full, if the client prefers).
 
+Permission keys added in Phase 4: `orders.cancel` (Super Admin, Ops) confirms or makes cancellations; `returns.handover` (Super Admin, Ops, Warehouse, Pickup — pickup employees only for handovers assigned to them) runs merchant handovers. Drivers record delivery outcomes only for packages they hold; Ops can record on a driver's behalf with a note.
+
 ## Separation of duties (recommended)
 
 - The person who **requests** a manual adjustment cannot **approve** it.

@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   "orders.create",
   "orders.edit",
   "orders.edit_financial",
+  "orders.cancel",
   "merchants.view",
   "merchants.manage",
   "pickup.view",
@@ -22,6 +23,7 @@ export const PERMISSIONS = [
   "delivery.update",
   "returns.view",
   "returns.scan",
+  "returns.handover",
   "accounting.view",
   "accounting.advances",
   "accounting.settlements",
@@ -45,16 +47,16 @@ const ALL = PERMISSIONS.filter((p) => p !== "portal.access" && p !== "driver_app
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   SUPER_ADMIN: ALL,
   OPS_MANAGER: [
-    "dashboard.view", "orders.view.all", "orders.create", "orders.edit", "orders.edit_financial",
+    "dashboard.view", "orders.view.all", "orders.create", "orders.edit", "orders.edit_financial", "orders.cancel",
     "merchants.view", "merchants.manage", "pickup.view", "pickup.scan", "warehouse.view", "warehouse.scan",
-    "dispatch.view", "dispatch.manage", "drivers.view", "delivery.update", "returns.view", "returns.scan",
+    "dispatch.view", "dispatch.manage", "drivers.view", "delivery.update", "returns.view", "returns.scan", "returns.handover",
     "accounting.view", "reports.view", "users.view", "users.manage", "settings.view", "audit.view",
   ],
   DATA_ENTRY: ["dashboard.view", "orders.view.all", "orders.create", "orders.edit", "merchants.view"],
-  PICKUP: ["dashboard.view", "orders.view.assigned", "pickup.view", "pickup.scan", "returns.view"],
+  PICKUP: ["dashboard.view", "orders.view.assigned", "pickup.view", "pickup.scan", "returns.view", "returns.handover"],
   WAREHOUSE: [
     "dashboard.view", "orders.view.all", "warehouse.view", "warehouse.scan", "dispatch.view",
-    "dispatch.manage", "returns.view", "returns.scan", "drivers.view",
+    "dispatch.manage", "returns.view", "returns.scan", "returns.handover", "drivers.view",
   ],
   DRIVER: ["driver_app.access", "orders.view.assigned", "delivery.update"],
   ACCOUNTANT: [

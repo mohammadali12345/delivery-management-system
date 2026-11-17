@@ -1,5 +1,5 @@
 // Shared barcode scanning engine. Every operational scan (pickup, warehouse
-// receipt — and dispatch, returns and merchant handover in later phases) goes
+// receipt, dispatch loading, return check-in and merchant handover) goes
 // through recordScan():
 //
 //   1. Authorise the actor for this batch type (and, for pickup staff, this batch).
@@ -22,6 +22,8 @@ import { batchProgress, type BatchProgress } from "../batches/queries";
 import { pickupHandler } from "./pickup-handler";
 import type { BatchCtx, ScanHandler } from "./types";
 import { receiptHandler } from "./receipt-handler";
+import { dispatchHandler } from "./dispatch-handler";
+import { merchantReturnHandler, returnReceiptHandler } from "./return-handlers";
 
 export const ScanRequestSchema = z.object({
   batchId: z.string().min(1).max(64),
@@ -45,6 +47,9 @@ export class ScanError extends Error {
 const HANDLERS: Partial<Record<BatchType, ScanHandler>> = {
   PICKUP: pickupHandler,
   WAREHOUSE_RECEIPT: receiptHandler,
+  DISPATCH: dispatchHandler,
+  RETURN_RECEIPT: returnReceiptHandler,
+  MERCHANT_RETURN: merchantReturnHandler,
 };
 
 export type ScanResponse = {
@@ -68,8 +73,8 @@ export function assertCanScan(actor: Actor, batch: Pick<BatchCtx, "type" | "assi
   const handler = HANDLERS[batch.type];
   if (!handler) throw new ScanError("UNSUPPORTED", `Scanning ${batch.type.toLowerCase()} batches arrives in a later phase`);
   authorize(actor, handler.permission);
-  // Pickup employees may only scan into batches assigned to them.
-  if (actor.role === "PICKUP" && batch.assigneeId !== actor.id) throw new ForbiddenError("pickup.scan (not your batch)");
+  // Pickup employees may only scan into batches assigned to them (pickups, merchant handovers).
+  if (actor.role === "PICKUP" && batch.assigneeId !== actor.id) throw new ForbiddenError(`${handler.permission} (not your batch)`);
   return handler;
 }
 

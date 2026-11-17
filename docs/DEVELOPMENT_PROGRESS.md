@@ -1,6 +1,6 @@
 # Development Progress & Roadmap
 
-_Last updated: 2026-10-28 (Phase 2 + 3)_
+_Last updated: 2026-11-17 (Phase 4)_
 
 ## Current status
 
@@ -10,7 +10,46 @@ _Last updated: 2026-10-28 (Phase 2 + 3)_
 | **1 — Foundation** | ✅ **Implemented and verified locally** (details below) |
 | **2 — Orders & merchants** | ✅ **Implemented and verified** (edit with state rules, void, validate, CSV/XLSX import, export, bulk void) |
 | **3 — Pickup & warehouse** | ✅ **Implemented and verified** (recorded scans, custody tracking, pickup batches, warehouse receipts, inventory, missing queue) |
-| 4–8 | ⚪ Not started. Screens for these modules exist as clearly labelled **previews** |
+| **4 — Dispatch, drivers & returns** | ✅ **Implemented and verified** (dispatch runs, loading scans, manifests, driver delivery actions, cancellations, return check-in, merchant handover) |
+| 5–8 | ⚪ Not started. Remaining preview screens (accounting, reports, merchant statements) are clearly labelled |
+
+## Phase 4 — what is done
+
+The physical custody chain is now complete: merchant → pickup employee → warehouse → driver → recipient, or back through the warehouse to the merchant. Every hand-over is a recorded scan.
+
+### Dispatch (`/dispatch`)
+- **Assign** verified warehouse packages to a driver, one at a time or in bulk, filtered by area, merchant and (for assigned packages) driver. The first assignment opens the driver's **dispatch run**; one open run per driver is enforced by the database.
+- **Assignment moves nothing.** A package is handed to the driver only by its **loading scan**.
+- **Reassignment** of a package already in another driver's run needs a written reason; it is recorded on the order and in the audit log. Loaded packages cannot be reassigned or unassigned (they must be checked back in first).
+- Concurrent assignments of the same package to two drivers cannot both succeed (order row lock; tested).
+- **Driver workload** panel (assigned-not-loaded and out-for-delivery per driver), open runs with progress, and run history.
+- **Printable manifest** per run (`/dispatch/[id]/manifest`): recipients, phones, addresses, COD, loaded / not loaded, totals per currency, signature lines. Printed or saved as PDF from the browser.
+
+### Loading scans (shared scan engine, new `DISPATCH` handler)
+- Only packages assigned to this run load: `OK` → custody `WITH_DRIVER` (holder = the driver), lifecycle `OUT_FOR_DELIVERY`.
+- Refused with the reason, nothing moves: unknown code, assigned to another driver (`WRONG_BATCH`, new result), not assigned, cancelled, not in the warehouse, ambiguous barcode. Repeats are `DUPLICATE`.
+- Review & close: assigned packages not loaded stay in the warehouse, are flagged "not loaded" on the run and become free to assign again (note required).
+
+### Driver app (`/driver`)
+- Real actions on each package the driver holds: **Delivered** (cash received, pre-filled with the COD; a different amount needs a reason and is flagged as a COD discrepancy), **Not delivered** (reason), **Postpone** (new date + reason), **Customer refuses / cancel** (request sent to operations).
+- Each action is an append-only `DeliveryAttempt` with a client action id: a retried request after a dropped connection replays instead of recording twice.
+- Call, WhatsApp (prepared message) and Maps buttons; history of the driver's attempts; cash held per currency with the list of deliveries; returns to bring back.
+- Drivers can only act on packages they physically hold. Operations can record on a driver's behalf with a note.
+
+### Cancellations (Ops) — OPEN_QUESTIONS #11 default
+- The driver requests; operations confirm or decline on the order page (Needs decision queue on `/returns`). Ops can also cancel directly (merchant asked) for packages in the warehouse or out for delivery.
+- Orders with 3 or more failed attempts also appear in the Needs decision queue.
+- **Financial effect: flags only.** Eligible orders go back to `NOT_ELIGIBLE`. If the merchant was already advanced the order becomes `ADJUSTMENT_PENDING` for accounting review. **Nothing is reversed or posted automatically** (tested).
+
+### Returns (`/returns`)
+- **Driver check-in** (new `RETURN_RECEIPT` batch): expects everything the driver holds that was not delivered. Cancelled packages become "received at warehouse"; failed and postponed packages go back to `IN_WAREHOUSE`, ready for a new run. Packages not brought back become `MISSING` (still attributed to the driver), unless operations approve that the driver keeps undelivered, non-cancelled packages overnight (OPEN_QUESTIONS #10 default). Cancelled packages can never be kept.
+- **Merchant handover** (new `MERCHANT_RETURN` batch): lists the merchant's returned packages; each is scanned as it is handed over → custody `RETURNED_TO_MERCHANT`. Other merchants' and non-cancelled packages are refused. Pickup employees can run handovers assigned to them.
+- Stats, open check-ins and handovers, check-in and handover history, open returns by stage.
+
+### Other
+- Order page: cancellation decisions, dispatch run banner, COD discrepancy banner, delivery attempt history, WhatsApp button with a prepared message.
+- Driver cash totals everywhere now use the **amount actually collected**. Earlier demo deliveries were backfilled with collected = expected (migration `*_backfill_cod_collected`), and the database now requires a collected amount on every delivered order.
+- `npm run smoke`: durable route × role authorization smoke test (needs the dev server).
 
 ## Phase 2 + 3 — what is done
 
@@ -113,19 +152,18 @@ Demonstrable end to end on localhost, all persisted in PostgreSQL. The steps are
 | Settings | Company profile | Live |
 | Settings | Delivery-fee rules: versioned, add/end, historical orders untouched | Live |
 | Settings | Roles & permissions matrix | Live (read-only) |
-| Driver app | Today, orders, order detail (call, maps), returns, cash | Live (read-only) |
+| Dispatch | Assign / reassign / unassign, open runs, loading workspace, review & close, run history, printable manifest | Live |
+| Returns | Needs-decision queue, driver check-in, merchant handover, open returns, histories | Live |
+| Driver app | Today, orders, delivery actions (delivered / not delivered / postpone / cancel request), call, WhatsApp, maps, cash, returns | Live |
 | Merchant portal | Overview, my orders, order tracking | Live (read-only; data isolation tested) |
 
 **Previews:** real read-only data; the workflow is marked "Preview — Phase N" and its actions are disabled.
 
 | Area | Screens | Phase |
 |---|---|---|
-| Dispatch | Ready-to-dispatch selection and driver picker; "Assign" disabled | 4 |
-| Drivers | List, detail; settlement history placeholder | 4–5 |
-| Returns | Overview by stage, return scanner (lookup) | 4–5 |
+| Drivers | List, detail; settlement history placeholder | 5 |
 | Accounting | Dashboard with ledger-integrity check; advances projection; settlement projection; transactions (live, empty) | 5 |
 | Reports | Live tables and chart; exports disabled | 7 |
-| Driver app | Delivery actions disabled | 4 |
 | Merchant portal | Statements | 6 |
 
 WhatsApp, printing (labels and manifests), notifications and the exchange-rate setting are visibly marked as unavailable.
@@ -159,13 +197,11 @@ See [TESTING.md](TESTING.md). Summary: **66/66 automated tests pass**, including
 | 1. Foundation | Infrastructure, auth, design system, ledger core, shell | ✅ |
 | 2. Orders & merchants | CSV/XLSX import with validation preview; order edit and void; bulk actions | ✅ (merchant-user invites moved to Phase 6) |
 | 3. Pickup & warehouse | Batch creation, idempotent recorded scans, receipt verification, missing/unexpected handling, scan concurrency tests | ✅ |
-| 4. Dispatch & drivers | Dispatch batches, loading scans (new scan handler), manifests (PDF), driver delivery actions, attempts, returns back to warehouse | **Next** |
+| 4. Dispatch & drivers | Dispatch batches, loading scans (new scan handler), manifests (print / PDF), driver delivery actions, attempts, returns back to warehouse and to the merchant | ✅ |
 | 5. Accounting | Advances, adjustments & offsets, returns finance, settlements, statements. **Blocked on OPEN_QUESTIONS #1–#8** | |
 | 6. Merchant portal & WhatsApp | Statements, merchant order creation, wa.me templates with "initiated" tracking | |
 | 7. Reporting & polish | Exports, financial reports, Arabic, dark-mode polish | |
 | 8. QA & deployment | Playwright E2E, performance, VPS deployment with backups (**only with explicit approval**) | |
 
 ## Next recommended milestone
-**Phase 4 (dispatch & drivers).** It reuses the scan engine as a new `DISPATCH` handler: a loading scan moves `AT_WAREHOUSE → WITH_DRIVER`. It also covers driver delivery actions and attempts, and the return scan back to the warehouse. Together these complete the physical custody chain.
-
-In parallel, OPEN_QUESTIONS #1–#8 still block Phase 5 (advances, returns finance, settlements). Warehouse-verified orders are already flagged `ELIGIBLE` and ready for it.
+**Phase 5 (accounting).** Policy-independent infrastructure first (advance drafts, settlement preparation, adjustments as records, statements from the ledger). Posting money stays switched off until OPEN_QUESTIONS #1–#8 are answered.

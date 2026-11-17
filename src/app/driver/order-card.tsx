@@ -4,10 +4,12 @@ import type { Currency, OrderStatus } from "@/generated/prisma/enums";
 import { tryNormalizePhone } from "@/domain/phone";
 import { CurrencyDisplay } from "@/components/app/currency";
 import { OrderStatusBadge } from "@/components/app/status";
+import { formatDate } from "@/lib/utils";
 
 export type DriverOrder = {
   id: string; trackingCode: string; customerName: string; phone: string; address: string; status: OrderStatus;
   codAmount: { toString(): string }; currency: Currency; zone: { name: string }; merchant: { name: string };
+  postponedUntil?: Date | null; cancelRequestedAt?: Date | null; attemptCount?: number;
 };
 
 export function DriverOrderCard({ o }: { o: DriverOrder }) {
@@ -22,7 +24,12 @@ export function DriverOrderCard({ o }: { o: DriverOrder }) {
           <ChevronRight className="mt-1 size-5 shrink-0 text-subtle rtl-flip" />
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <OrderStatusBadge status={o.status} />
+          <span className="flex flex-wrap items-center gap-1.5">
+            <OrderStatusBadge status={o.status} />
+            {o.status === "POSTPONED" && o.postponedUntil && <span className="text-[11.5px] text-muted">to {formatDate(o.postponedUntil)}</span>}
+            {o.cancelRequestedAt && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-fg">Cancel requested</span>}
+            {!!o.attemptCount && o.status !== "DELIVERED" && <span className="text-[11.5px] text-muted">{o.attemptCount} attempt{o.attemptCount > 1 ? "s" : ""}</span>}
+          </span>
           <CurrencyDisplay amount={o.codAmount} currency={o.currency} className="text-[16px] font-semibold" />
         </div>
       </Link>
