@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, Undo2, X } from "lucide-react";
+import { Check, RotateCcw, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
-import { cancelOrderAction, rejectCancelRequestAction } from "@/app/(app)/batches/actions";
+import { cancelOrderAction, correctDeliveryAction, rejectCancelRequestAction } from "@/app/(app)/batches/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/app/form";
 
@@ -63,6 +63,27 @@ export function CancelActions({ id, request, alreadyAdvanced }: { id: string; re
         const r = await cancelOrderAction(id, reason);
         if (!r.ok) return void toast.error(r.error);
         done("Order cancelled — return started");
+      }}
+    />
+  );
+}
+
+/** Supervisor correction of a delivery recorded by mistake, before its cash is settled. */
+export function CorrectDeliveryAction({ id, driver }: { id: string; driver: string | null }) {
+  const router = useRouter();
+  return (
+    <ConfirmationDialog
+      trigger={<Button variant="secondary"><RotateCcw /> Undo delivery</Button>}
+      title="Undo this delivery?"
+      description={`Use this only when the delivery was recorded by mistake (wrong package, customer did not receive it). The package goes back to ${driver ?? "the driver"} as out for delivery, and the cash is no longer counted as collected. The original record stays in the history.`}
+      tone="danger"
+      requireReason
+      confirmLabel="Undo delivery"
+      onConfirm={async (reason) => {
+        const r = await correctDeliveryAction(id, reason);
+        if (!r.ok) return void toast.error(r.error);
+        toast.success("Delivery undone — back with the driver");
+        router.refresh();
       }}
     />
   );

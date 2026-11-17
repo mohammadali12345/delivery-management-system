@@ -40,6 +40,7 @@ export const ORDER_STATUS: Record<OrderStatus, Meta> = {
   POSTPONED: { label: "Postponed", tone: "warning", icon: Clock },
   DELIVERED: { label: "Delivered", tone: "success", icon: CircleCheck },
   CANCELLED: { label: "Cancelled", tone: "danger", icon: XCircle },
+  LOST: { label: "Lost", tone: "danger", icon: CircleHelp },
 };
 
 export const RETURN_STAGE: Record<ReturnStage, Meta> = {
@@ -60,6 +61,7 @@ export const CUSTODY: Record<Custody, Meta> = {
   DELIVERED_TO_RECIPIENT: { label: "With recipient", tone: "success", icon: MapPinned },
   RETURNED_TO_MERCHANT: { label: "Back at merchant", tone: "neutral", icon: Store },
   MISSING: { label: "Missing", tone: "danger", icon: CircleHelp },
+  LOST: { label: "Lost", tone: "danger", icon: XCircle },
 };
 
 export const MERCHANT_FIN: Record<MerchantFinStatus, Meta> = {

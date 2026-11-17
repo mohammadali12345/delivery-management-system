@@ -18,7 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { OrderStatus } from "@/generated/prisma/enums";
-import { hasPermission } from "@/domain/permissions";
+import { hasPermission, type Permission } from "@/domain/permissions";
 import { requirePermission } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import {
@@ -43,6 +43,11 @@ import { ActivityTimeline } from "@/components/app/timeline";
 
 export const metadata = { title: "Dashboard" };
 
+/** A link when the viewer may open the target, plain text otherwise. */
+function MaybeLink({ href, className, children }: { href?: string; className?: string; children: React.ReactNode }) {
+  return href ? <Link href={href} className={className}>{children}</Link> : <span className={className?.replace("hover:underline", "").replace("hover:bg-surface-2", "")}>{children}</span>;
+}
+
 const STATUS_COLORS: Partial<Record<OrderStatus, string>> = {
   REGISTERED: "var(--chart-3)",
   PICKED_UP: "var(--chart-5)",
@@ -52,6 +57,7 @@ const STATUS_COLORS: Partial<Record<OrderStatus, string>> = {
   POSTPONED: "#fbbf24",
   DELIVERED: "var(--chart-2)",
   CANCELLED: "var(--chart-4)",
+  LOST: "#ef4444",
 };
 
 const RANGE_LABEL = { today: "today", "7d": "last 7 days", "30d": "last 30 days", "90d": "last 90 days" };
@@ -77,6 +83,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
   const k = data.kpis;
   const canSeeOrders = hasPermission(actor.role, "orders.view.all");
+  const canSeeInventory = hasPermission(actor.role, "warehouse.view");
+  // Only link to pages this role may open.
+  const to = (perm: Permission, href: string) => (hasPermission(actor.role, perm) ? href : undefined);
 
   const donut = data.statusDistribution
     .filter((s) => STATUS_COLORS[s.status])
@@ -84,14 +93,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .map((s) => ({ name: ORDER_STATUS[s.status].label, value: s.count, color: STATUS_COLORS[s.status]! }));
 
   const attention = [
-    { n: data.attention.missing, label: "Packages marked missing", hint: "Custody broken at a handover", href: "/orders?custody=MISSING", tone: "danger" },
-    { n: data.attention.heldReturns, label: "Cancelled, still with driver > 24h", hint: "Return not yet scanned at warehouse", href: "/returns", tone: "warning" },
-    { n: data.attention.staleWarehouse, label: "In warehouse more than 3 days", hint: "Waiting for dispatch", href: "/warehouse/inventory?age=3", tone: "warning" },
-    { n: data.attention.pendingValidation, label: "Merchant orders awaiting validation", hint: "Created from the merchant portal", href: "/orders?status=PENDING_VALIDATION", tone: "info" },
-    { n: data.attention.cancelRequests, label: "Cancellation requests from drivers", hint: "Waiting for an operations decision", href: "/returns", tone: "warning" },
-    { n: data.attention.repeatedFailures, label: "3 or more failed attempts", hint: "Cancel and return, or keep trying", href: "/returns", tone: "warning" },
-    { n: data.attention.discrepancies, label: "COD collected differs from the order", hint: "Review with the merchant", href: "/accounting/adjustments", tone: "danger" },
-  ].filter((a) => a.n > 0);
+    { n: data.attention.missing, label: "Packages marked missing", hint: "Custody broken at a handover", href: to("orders.view.all", "/orders?custody=MISSING"), tone: "danger" },
+    { n: data.attention.heldReturns, label: "Cancelled, still with driver > 24h", hint: "Return not yet scanned at warehouse", href: to("returns.view", "/returns"), tone: "warning" },
+    { n: data.attention.staleWarehouse, label: "In warehouse more than 3 days", hint: "Waiting for dispatch", href: to("warehouse.view", "/warehouse/inventory?view=awaiting&age=3"), tone: "warning" },
+    { n: data.attention.pendingValidation, label: "Merchant orders awaiting validation", hint: "Created from the merchant portal", href: to("orders.view.all", "/orders?status=PENDING_VALIDATION"), tone: "info" },
+    { n: data.attention.cancelRequests, label: "Cancellation requests from drivers", hint: "Waiting for an operations decision", href: to("returns.view", "/returns"), tone: "warning" },
+    { n: data.attention.repeatedFailures, label: "3 or more failed attempts", hint: "Cancel and return, or keep trying", href: to("returns.view", "/returns"), tone: "warning" },
+    { n: data.attention.discrepancies, label: "COD collected differs from the order", hint: "Review with the merchant", href: to("accounting.view", "/accounting/adjustments"), tone: "danger" },
+  ].filter((a): a is typeof a & { href: string } => a.n > 0 && !!a.href);
 
   return (
     <PageBody>
@@ -116,21 +125,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <StatCard index={0} label="Total orders" value={k.total} icon={Package} tone="primary" hint={`${k.createdInRange.toLocaleString()} created ${RANGE_LABEL[range]}`} href={canSeeOrders ? "/orders" : undefined} />
         <StatCard index={1} label="Pending pickup" value={k.pendingPickup} icon={Clock} tone="warning" hint={`${k.inTransit} in transit to warehouse`} href={canSeeOrders ? "/orders?status=REGISTERED" : undefined} />
-        <StatCard index={2} label="In warehouse" value={k.inWarehouse} icon={Warehouse} tone="info" hint="Verified, awaiting dispatch" href={canSeeOrders ? "/orders?status=IN_WAREHOUSE" : undefined} />
-        <StatCard index={3} label="Assigned, not loaded" value={k.assignedNotLoaded} icon={ClipboardList} tone="warning" hint="In open dispatch runs" href="/dispatch?view=assigned" />
+        <StatCard index={2} label="In warehouse" value={k.inWarehouse} icon={Warehouse} tone="info" hint="Verified, awaiting dispatch" href={canSeeInventory ? "/warehouse/inventory?view=awaiting" : undefined} />
+        <StatCard index={3} label="Assigned, not loaded" value={k.assignedNotLoaded} icon={ClipboardList} tone="warning" hint="In open dispatch runs" href={to("dispatch.view", "/dispatch?view=assigned")} />
         <StatCard index={4} label="Out for delivery" value={k.outForDelivery} icon={Truck} tone="primary" hint="Incl. attempted & postponed" href={canSeeOrders ? "/orders?status=OUT_FOR_DELIVERY" : undefined} />
         <StatCard index={5} label="Delivered today" value={k.deliveredToday} icon={CircleCheck} tone="success" hint={`${k.deliveredInRange.toLocaleString()} ${RANGE_LABEL[range]}`} />
         <StatCard index={6} label="Not delivered today" value={k.failedToday + k.cancelledToday} icon={XCircle} tone="danger" hint={`${k.failedToday} failed / postponed · ${k.cancelledToday} cancelled`} />
-        <StatCard index={7} label="Pending returns" value={k.pendingReturns} icon={Undo2} tone="warning" hint="Not yet back with merchant" href="/returns" />
-        <StatCard index={8} label="Missing packages" value={k.missing} icon={TriangleAlert} tone={k.missing ? "danger" : "neutral"} hint="Custody broken at a handover" href="/warehouse/inventory?view=missing" />
+        <StatCard index={7} label="Pending returns" value={k.pendingReturns} icon={Undo2} tone="warning" hint="Not yet back with merchant" href={to("returns.view", "/returns")} />
+        <StatCard index={8} label="Missing packages" value={k.missing} icon={TriangleAlert} tone={k.missing ? "danger" : "neutral"} hint="Custody broken at a handover" href={canSeeInventory ? "/warehouse/inventory?view=missing" : undefined} />
         <StatCard index={9} label="Delivery success" value={k.successRate === null ? 0 : k.successRate * 100} format="percent" icon={Gauge} tone="success" hint={`Delivered ÷ (delivered + cancelled), ${RANGE_LABEL[range]}`} />
       </section>
 
+      {hasPermission(actor.role, "accounting.view") && (
       <section aria-label="Money" className="mt-3 grid gap-3 md:grid-cols-3">
         <StatCard index={10} label="Eligible for advance" icon={HandCoins} tone="neutral" display={<MoneyStack totals={data.eligibleAdvance} className="text-[20px]" />} hint="COD − fees of verified orders, before offsets" href="/accounting/advances" />
         <StatCard index={11} label="Owed to merchants" icon={Scale} tone="neutral" display={data.owedToMerchants.length ? <MoneyStack totals={data.owedToMerchants} className="text-[20px]" /> : "—"} hint="Approved advances not yet paid (ledger)" href="/accounting" />
         <StatCard index={12} label="Cash with drivers" icon={Banknote} tone="neutral" display={<MoneyStack totals={data.codHeld} className="text-[20px]" />} hint="Collected on delivery, not yet settled" href="/accounting/settlements" />
       </section>
+      )}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -237,7 +248,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <ul className="divide-y divide-border">
               {recent.map((o) => (
                 <li key={o.id}>
-                  <Link href={`/orders/${o.id}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2">
+                  <MaybeLink href={to("orders.view.all", `/orders/${o.id}`)} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2">
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="font-mono text-[12.5px] font-medium">{o.trackingCode}</span>
@@ -249,7 +260,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     </span>
                     <CurrencyDisplay amount={o.codAmount} currency={o.currency} className="hidden text-[13px] font-medium sm:inline" />
                     <OrderStatusBadge status={o.status} />
-                  </Link>
+                  </MaybeLink>
                 </li>
               ))}
             </ul>
@@ -267,7 +278,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {drivers.map((d) => (
                 <li key={d.id} className="px-4 py-2.5">
                   <div className="flex items-center justify-between gap-3 text-[13px]">
-                    <Link href={`/drivers/${d.id}`} className="truncate font-medium hover:underline">{d.name}</Link>
+                    <MaybeLink href={to("drivers.view", `/drivers/${d.id}`)} className="truncate font-medium hover:underline">{d.name}</MaybeLink>
                     <span className="tabular shrink-0 text-muted">
                       <span className="font-medium text-fg">{d.delivered}</span> delivered · {formatPercent(d.rate, 0)}
                     </span>
@@ -292,10 +303,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 return (
                   <li key={m.id} className="px-4 py-2.5">
                     <div className="flex items-center justify-between gap-3 text-[13px]">
-                      <Link href={`/merchants/${m.id}`} className="flex min-w-0 items-center gap-2 hover:underline">
+                      <MaybeLink href={to("merchants.view", `/merchants/${m.id}`)} className="flex min-w-0 items-center gap-2 hover:underline">
                         <span className="rounded bg-surface-3 px-1.5 py-px font-mono text-[10.5px] text-muted">{m.code}</span>
                         <span className="truncate font-medium">{m.name}</span>
-                      </Link>
+                      </MaybeLink>
                       <span className="tabular shrink-0 font-medium">{m.orders}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
@@ -322,9 +333,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   actor: e.actor?.name,
                   kind: e.type === "CREATED" ? "create" : e.dimension === "custody" ? "custody" : e.dimension === "finance" ? "finance" : "status",
                   title: (
-                    <Link href={`/orders/${e.order.id}`} className="hover:underline">
+                    <MaybeLink href={to("orders.view.all", `/orders/${e.order.id}`)} className="hover:underline">
                       <span className="font-mono text-[12px]">{e.order.trackingCode}</span> · {e.note ?? e.type.replaceAll("_", " ").toLowerCase()}
-                    </Link>
+                    </MaybeLink>
                   ),
                   description: e.order.merchant.name,
                 }))}

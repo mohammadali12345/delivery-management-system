@@ -109,7 +109,11 @@ describe("state machines", () => {
     expect(lifecycle.can("REGISTERED", "OUT_FOR_DELIVERY")).toBe(false);
     expect(lifecycle.can("DELIVERED", "CANCELLED")).toBe(false);
     expect(() => lifecycle.assert("IN_WAREHOUSE", "DELIVERED")).toThrow(InvalidTransitionError);
-    expect(lifecycle.terminal).toEqual(expect.arrayContaining(["DELIVERED", "CANCELLED", "VOIDED", "REJECTED"]));
+    expect(lifecycle.terminal).toEqual(expect.arrayContaining(["VOIDED", "REJECTED", "LOST"]));
+    // Delivered / cancelled only leave through audited supervisor corrections.
+    expect(lifecycle.can("DELIVERED", "OUT_FOR_DELIVERY")).toBe(true);
+    expect(lifecycle.can("DELIVERED", "IN_WAREHOUSE")).toBe(false);
+    expect(lifecycle.can("CANCELLED", "IN_WAREHOUSE")).toBe(false);
   });
 
   it("custody cannot skip the warehouse", () => {

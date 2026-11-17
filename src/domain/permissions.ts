@@ -24,6 +24,10 @@ export const PERMISSIONS = [
   "returns.view",
   "returns.scan",
   "returns.handover",
+  /** Supervisor decision on a missing package: found (back in the warehouse) or lost. */
+  "missing.resolve",
+  /** Undo a delivery recorded by mistake, before its cash is settled. */
+  "delivery.correct",
   "accounting.view",
   "accounting.advances",
   "accounting.settlements",
@@ -50,7 +54,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "dashboard.view", "orders.view.all", "orders.create", "orders.edit", "orders.edit_financial", "orders.cancel",
     "merchants.view", "merchants.manage", "pickup.view", "pickup.scan", "warehouse.view", "warehouse.scan",
     "dispatch.view", "dispatch.manage", "drivers.view", "delivery.update", "returns.view", "returns.scan", "returns.handover",
-    "accounting.view", "reports.view", "users.view", "users.manage", "settings.view", "audit.view",
+    "missing.resolve", "delivery.correct", "accounting.view", "reports.view", "users.view", "users.manage", "settings.view", "audit.view",
   ],
   DATA_ENTRY: ["dashboard.view", "orders.view.all", "orders.create", "orders.edit", "merchants.view"],
   PICKUP: ["dashboard.view", "orders.view.assigned", "pickup.view", "pickup.scan", "returns.view", "returns.handover"],

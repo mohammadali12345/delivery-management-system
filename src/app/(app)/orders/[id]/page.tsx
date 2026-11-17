@@ -19,7 +19,8 @@ import { CurrencyDisplay } from "@/components/app/currency";
 import { CustodyPanel } from "@/components/app/custody-panel";
 import { editPolicy } from "@/server/modules/orders/edit";
 import { OrderActions } from "./order-actions";
-import { CancelActions } from "./delivery-actions";
+import { CancelActions, CorrectDeliveryAction } from "./delivery-actions";
+import { MissingActions } from "./missing-actions";
 import { BATCH_TYPE_LABEL, batchHref, ORDER_STATUS_LABEL } from "@/lib/labels";
 import { WhatsAppButton, type WaTarget } from "@/components/app/whatsapp";
 
@@ -37,6 +38,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const canEdit = editPolicy(actor, order).canEdit;
   const [auditTrail, company] = await Promise.all([hasPermission(actor.role, "audit.view") ? orderAuditTrail(order.id) : null, getCompany()]);
   const canCancel = hasPermission(actor.role, "orders.cancel") && ["IN_WAREHOUSE", "OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"].includes(order.status);
+  const canResolveMissing = order.custody === "MISSING" && hasPermission(actor.role, "missing.resolve");
+  const advanced = order.merchantFinStatus === "ADVANCE_APPROVED" || order.merchantFinStatus === "ADVANCE_PAID";
   const info = { ...order, merchantName: order.merchant.name };
   const waTargets = [
     { label: "Customer — confirm address and time", href: waLink(order.phone, WA_TEMPLATES.confirmDelivery(info, company.name)), template: "confirmDelivery" },
@@ -71,14 +74,26 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               canVoid={canEdit && order.status === "REGISTERED" && order.custody === "AT_MERCHANT"}
               pendingValidation={canEdit && order.status === "PENDING_VALIDATION"}
             />
-            {canCancel && <CancelActions id={order.id} request={order.cancelRequestReason} alreadyAdvanced={order.merchantFinStatus === "ADVANCE_APPROVED" || order.merchantFinStatus === "ADVANCE_PAID"} />}
+            {order.status === "DELIVERED" && order.codStatus !== "SETTLED" && hasPermission(actor.role, "delivery.correct") && <CorrectDeliveryAction id={order.id} driver={order.driver?.name ?? null} />}
+            {canResolveMissing && <MissingActions id={order.id} holder={order.custodyHolder?.name ?? null} alreadyAdvanced={advanced} />}
+            {canCancel && order.custody !== "MISSING" && <CancelActions id={order.id} request={order.cancelRequestReason} alreadyAdvanced={advanced} />}
             <WhatsAppButton targets={waTargets} entity={{ type: "Order", id: order.id }} />
           </>
         }
       />
 
-      {(order.cancelRequestedAt || order.codDiscrepancy || order.assignedBatch) && (
+      {(order.cancelRequestedAt || order.codDiscrepancy || order.assignedBatch || order.custody === "MISSING" || order.custody === "LOST") && (
         <div className="mb-4 space-y-2">
+          {(order.custody === "MISSING" || order.custody === "LOST") && (
+            <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-4 py-2.5 text-[13px] text-danger-fg">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              <span>
+                {order.custody === "MISSING"
+                  ? <>Missing{order.custodyHolder ? <> — last held by <b>{order.custodyHolder.name}</b></> : null}. Scanning it in a warehouse receipt or driver check-in records it as found; an operations manager can also mark it found or declare it lost.</>
+                  : <>Declared lost{order.custodyHolder ? <> — attributed to <b>{order.custodyHolder.name}</b></> : null}. See the timeline for who decided and why.</>}
+              </span>
+            </div>
+          )}
           {order.cancelRequestedAt && (
             <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-2.5 text-[13px] text-warning-fg">
               <CircleAlert className="mt-0.5 size-4 shrink-0" />

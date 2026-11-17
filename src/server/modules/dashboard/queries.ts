@@ -19,7 +19,7 @@ export async function dashboardData(range: RangeKey) {
   const today = startOfBusinessDay(now);
   const from = rangeStart(range, now);
 
-  const [byStatus, deliveredToday, cancelledToday, createdInRange, pendingReturns, eligible, codHeld, missing, staleWarehouse, heldReturns, assignedNotLoaded, failedToday, cancelRequests, discrepancies, repeatedFailures, owed] =
+  const [byStatus, deliveredToday, cancelledToday, createdInRange, pendingReturns, eligible, codHeld, missing, staleWarehouse, heldReturns, assignedNotLoaded, failedToday, cancelRequests, discrepancies, repeatedFailures, owed, physical] =
     await Promise.all([
       db.order.groupBy({ by: ["status"], _count: true }),
       db.order.count({ where: { status: "DELIVERED", deliveredAt: { gte: today } } }),
@@ -37,8 +37,11 @@ export async function dashboardData(range: RangeKey) {
       db.order.count({ where: { codDiscrepancy: true, adjustments: { none: { status: { not: "REJECTED" } } } } }),
       db.order.count({ where: { status: { in: ["ATTEMPTED", "POSTPONED"] }, attemptCount: { gte: 3 } } }),
       merchantBalances(),
+      // Physical position (custody), so a missing package is counted once — as missing.
+      db.order.groupBy({ by: ["custody", "status"], where: { custody: { in: ["WITH_PICKUP_AGENT", "AT_WAREHOUSE", "WITH_DRIVER"] } }, _count: true }),
     ]);
 
+  const held = (c: string, s: OrderStatus[]) => physical.filter((r) => r.custody === c && s.includes(r.status)).reduce((a, r) => a + r._count, 0);
   const count = (s: OrderStatus[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count, 0);
 
   const outcomes = await db.order.groupBy({
@@ -61,9 +64,9 @@ export async function dashboardData(range: RangeKey) {
       total: byStatus.reduce((a, r) => a + r._count, 0),
       createdInRange,
       pendingPickup: count(["REGISTERED"]),
-      inTransit: count(["PICKED_UP"]),
-      inWarehouse: count(["IN_WAREHOUSE"]),
-      outForDelivery: count(["OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"]),
+      inTransit: held("WITH_PICKUP_AGENT", ["PICKED_UP"]),
+      inWarehouse: held("AT_WAREHOUSE", ["IN_WAREHOUSE", "ATTEMPTED", "POSTPONED"]),
+      outForDelivery: held("WITH_DRIVER", ["OUT_FOR_DELIVERY", "ATTEMPTED", "POSTPONED"]),
       deliveredToday,
       cancelledToday,
       pendingReturns,

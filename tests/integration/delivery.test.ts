@@ -7,7 +7,8 @@ import { ForbiddenError } from "@/server/auth/guard";
 import { recordScan } from "@/server/modules/scanning/engine";
 import { closePickupBatch, closeReceipt, createPickupBatch, createReceipt, BatchError } from "@/server/modules/batches/service";
 import { assignToDriver, closeDispatchRun, unassignOrders } from "@/server/modules/dispatch/service";
-import { cancelOrder, DeliveryError, recordOutcome, rejectCancelRequest } from "@/server/modules/delivery/service";
+import { cancelOrder, correctDelivery, DeliveryError, recordOutcome, rejectCancelRequest } from "@/server/modules/delivery/service";
+import { openSettlement } from "@/server/modules/finance/settlements";
 import { closeMerchantReturn, closeReturnReceipt, createMerchantReturn, createReturnReceipt } from "@/server/modules/returns/service";
 import { custodyIntegrity } from "@/server/modules/custody/queries";
 import { asActor, makeMerchant, makeOrders, makeUser, makeZone, resetDb, type TestActor } from "../helpers";
@@ -285,5 +286,34 @@ describe("Cancellations and returns", () => {
     const [r] = await makeOrders(1, { merchantId: merchant.id, zoneId: zone.id, createdById: dataEntry.id });
     await expect(cancelOrder(ops, { orderId: r!.id, reason: "not collected" })).rejects.toThrow(/void it instead/);
     await expect(cancelOrder(accountant, { orderId: p!.id, reason: "no rights" })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("Correcting a delivery recorded by mistake", () => {
+  it("puts the package back with the driver and un-counts the cash, before settlement only", async () => {
+    const orders = await inWarehouse(2, merchant.id, { cod: "60" });
+    await loaded(orders, driverA);
+    const [a, b] = orders;
+    await act(driverA, a!.id, "DELIVERED", { codCollected: "55", reason: "Customer paid less" });
+    await act(driverA, b!.id, "DELIVERED", { codCollected: "60" });
+
+    // Only operations managers / super admins, with a reason.
+    await expect(correctDelivery(driverA, { orderId: a!.id, reason: "wrong one" })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(correctDelivery(accountant, { orderId: a!.id, reason: "wrong one" })).rejects.toBeInstanceOf(ForbiddenError);
+    await correctDelivery(ops, { orderId: a!.id, reason: "Driver tapped the wrong package" });
+    const o = await db.order.findUniqueOrThrow({ where: { id: a!.id } });
+    expect(o).toMatchObject({ status: "OUT_FOR_DELIVERY", custody: "WITH_DRIVER", custodyHolderId: driverA.id, codStatus: "NOT_COLLECTED", codCollected: null, codDiscrepancy: false, deliveredAt: null });
+    expect(await db.deliveryAttempt.count({ where: { orderId: a!.id, outcome: "DELIVERED" } })).toBe(1); // history kept
+    expect(await db.auditLog.count({ where: { action: "delivery.correct", entityId: a!.id } })).toBe(1);
+    await expect(correctDelivery(ops, { orderId: a!.id, reason: "again" })).rejects.toThrow(/Only a delivered order/);
+
+    // The driver can now record the real outcome.
+    await act(driverA, a!.id, "DELIVERED", { codCollected: "60" });
+    expect((await db.order.findUniqueOrThrow({ where: { id: a!.id } })).codStatus).toBe("HELD_BY_DRIVER");
+
+    // Once the cash is in a settlement, the delivery can no longer be undone here.
+    await openSettlement(accountant, { driverId: driverA.id, currency: "USD" });
+    await expect(correctDelivery(ops, { orderId: b!.id, reason: "too late" })).rejects.toThrow(/void that settlement first/);
+    expect(await custodyIntegrity()).toMatchObject({ ok: true });
   });
 });

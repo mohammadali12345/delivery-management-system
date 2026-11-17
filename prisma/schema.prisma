@@ -43,6 +43,8 @@ enum OrderStatus {
   POSTPONED
   DELIVERED
   CANCELLED
+  /// Declared lost by a supervisor after being missing (terminal).
+  LOST
 }
 
 /// Physical return progress; meaningful only when status = CANCELLED.
@@ -65,6 +67,8 @@ enum Custody {
   DELIVERED_TO_RECIPIENT
   RETURNED_TO_MERCHANT
   MISSING
+  /// A missing package a supervisor declared lost (terminal; holder = last responsible person).
+  LOST
 }
 
 enum MerchantFinStatus {

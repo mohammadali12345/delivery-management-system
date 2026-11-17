@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requirePermission } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { listOrders } from "@/server/modules/orders/queries";
-import { AWAITING_DISPATCH, IN_WAREHOUSE, inventoryByMerchant, inventorySummary, MISSING, receivingHistory, RETURNS_HELD } from "@/server/modules/warehouse/inventory";
+import { AWAITING_DISPATCH, IN_WAREHOUSE, inventoryByMerchant, inventorySummary, LOST, MISSING, receivingHistory, RETURNS_HELD } from "@/server/modules/warehouse/inventory";
 import { addDays, formatDateTime, parseBusinessDate, sp, type SearchParams } from "@/lib/utils";
 import { parsePage, withParams } from "@/lib/url";
 import { Card } from "@/components/ui/primitives";
@@ -23,6 +23,7 @@ const VIEWS = {
   awaiting: { label: "Awaiting dispatch", where: AWAITING_DISPATCH, sort: "received:asc", columns: ["tracking", "customer", "merchant", "cod", "status", "received"] },
   returns: { label: "Returns held", where: RETURNS_HELD, sort: "created:desc", columns: ["tracking", "customer", "merchant", "returnStage", "received"] },
   missing: { label: "Missing", where: MISSING, sort: "created:desc", columns: ["tracking", "customer", "merchant", "status", "holder", "received"] },
+  lost: { label: "Lost", where: LOST, sort: "created:desc", columns: ["tracking", "customer", "merchant", "holder", "received"] },
 } satisfies Record<string, { label: string; where: Prisma.OrderWhereInput; sort: string; columns: OrderColumnKey[] }>;
 type View = keyof typeof VIEWS | "merchants" | "history";
 
@@ -57,6 +58,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           tab("awaiting", "Awaiting dispatch", summary.awaiting),
           tab("returns", "Returns held", summary.returnsHeld),
           tab("missing", "Missing", summary.missing),
+          ...(summary.lost ? [tab("lost", "Lost", summary.lost)] : []),
           tab("history", "Receiving history"),
         ]}
       />
@@ -114,7 +116,7 @@ async function ListView({
       {view === "missing" && (
         <Card className="mb-3 flex items-start gap-3 border-danger/30 bg-danger-soft/50 px-4 py-3 text-[12.5px] text-danger-fg">
           <CircleHelp className="mt-0.5 size-4 shrink-0" />
-          <span>Packages expected at a warehouse receipt that were never scanned. &ldquo;Held by&rdquo; is the last person responsible. Scanning one in any receipt (an exceptions receipt works) records it as found.</span>
+          <span>Packages expected at a warehouse receipt that were never scanned. &ldquo;Held by&rdquo; is the last person responsible. Scanning one in any receipt (an exceptions receipt works) records it as found. An operations manager can also open the order to mark it found or declare it lost.</span>
         </Card>
       )}
       <Filters merchants={merchants} zones={zones} withAge={view !== "recent"} />

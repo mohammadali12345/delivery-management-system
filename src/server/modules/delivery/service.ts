@@ -283,3 +283,41 @@ export async function rejectCancelRequest(actor: Actor, raw: z.input<typeof Canc
     await audit({ actorId: actor.id, action: "order.cancel_request.reject", entityType: "Order", entityId: locked.id, before: { request: o.cancelRequestReason }, after: { reason: input.reason } }, tx);
   });
 }
+
+// ── Correction of a delivery recorded by mistake (supervisor) ─────────────────
+
+/**
+ * Undoes a delivery recorded by mistake (wrong package tapped, customer did not
+ * actually receive it). Allowed only while the cash has not been settled or put in
+ * a settlement: the package goes back to the driver who recorded it, the COD is no
+ * longer counted as collected, and the original delivery attempt stays in history.
+ */
+export async function correctDelivery(actor: Actor, raw: z.input<typeof CancelSchema>) {
+  authorize(actor, "delivery.correct");
+  const input = CancelSchema.parse(raw);
+  return db.$transaction(async (tx) => {
+    const locked = await lockOrder(tx, input.orderId);
+    if (!locked) throw new DeliveryError("Order not found");
+    if (locked.status !== "DELIVERED") throw new DeliveryError("Only a delivered order can be corrected");
+    const o = await tx.order.findUniqueOrThrow({
+      where: { id: locked.id },
+      select: { driverId: true, codStatus: true, codCollected: true, trackingCode: true, deliveredAt: true, driver: { select: { name: true, isActive: true } }, settlementItems: { where: { active: true }, select: { settlement: { select: { code: true } } } } },
+    });
+    if (o.codStatus === "SETTLED") throw new DeliveryError("The cash for this delivery was already settled — correct it with an accounting adjustment instead");
+    if (o.settlementItems.length) throw new DeliveryError(`This delivery is in settlement ${o.settlementItems[0]!.settlement.code} — void that settlement first`);
+    if (!o.driverId || !o.driver?.isActive) throw new DeliveryError("The driver who recorded this delivery is no longer active");
+    lifecycle.assert("DELIVERED", "OUT_FOR_DELIVERY");
+    cod.assert(o.codStatus, "NOT_COLLECTED");
+    await moveCustody(tx, locked, {
+      to: "WITH_DRIVER",
+      toHolderId: o.driverId,
+      actorId: actor.id,
+      eventType: "DELIVERY_CORRECTED",
+      reason: `Delivery undone by ${actor.name} — back with ${o.driver.name}: ${input.reason}`,
+      data: { status: "OUT_FOR_DELIVERY", deliveredAt: null, codCollected: null, codDiscrepancy: false, codStatus: "NOT_COLLECTED" },
+      payload: { previousCodCollected: o.codCollected?.toFixed(2) ?? null, previousDeliveredAt: o.deliveredAt?.toISOString() ?? null },
+    });
+    await audit({ actorId: actor.id, action: "delivery.correct", entityType: "Order", entityId: locked.id, before: { status: "DELIVERED", codStatus: o.codStatus, codCollected: o.codCollected?.toFixed(2) ?? null }, after: { status: "OUT_FOR_DELIVERY", custodyHolderId: o.driverId, reason: input.reason } }, tx);
+    return { trackingCode: o.trackingCode };
+  });
+}

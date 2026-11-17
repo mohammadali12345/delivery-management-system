@@ -10,19 +10,21 @@ export const IN_WAREHOUSE: Prisma.OrderWhereInput = { custody: "AT_WAREHOUSE" };
 export const AWAITING_DISPATCH: Prisma.OrderWhereInput = { custody: "AT_WAREHOUSE", status: { in: ["IN_WAREHOUSE", "ATTEMPTED", "POSTPONED"] } };
 export const RETURNS_HELD: Prisma.OrderWhereInput = { custody: "AT_WAREHOUSE", status: "CANCELLED" };
 export const MISSING: Prisma.OrderWhereInput = { custody: "MISSING" };
+export const LOST: Prisma.OrderWhereInput = { custody: "LOST" };
 
 export async function inventorySummary(now = new Date()) {
   const today = startOfBusinessDay(now);
-  const [inWarehouse, awaiting, returnsHeld, missing, inbound, receivedToday] = await Promise.all([
+  const [inWarehouse, awaiting, returnsHeld, missing, lost, inbound, receivedToday] = await Promise.all([
     db.order.count({ where: IN_WAREHOUSE }),
     db.order.count({ where: AWAITING_DISPATCH }),
     db.order.count({ where: RETURNS_HELD }),
     db.order.count({ where: MISSING }),
+    db.order.count({ where: LOST }),
     db.order.count({ where: { custody: "WITH_PICKUP_AGENT" } }),
     // From custody records: every movement into the warehouse today.
     db.custodyEvent.count({ where: { toCustody: "AT_WAREHOUSE", createdAt: { gte: today } } }),
   ]);
-  return { inWarehouse, awaiting, returnsHeld, missing, inbound, receivedToday };
+  return { inWarehouse, awaiting, returnsHeld, missing, lost, inbound, receivedToday };
 }
 
 export async function inventoryByMerchant() {

@@ -17,7 +17,7 @@ export default async function PortalHome() {
   const scope = orderScope(actor);
   const [byStatus, cod, recent] = await Promise.all([
     db.order.groupBy({ by: ["status"], where: scope, _count: true }),
-    db.order.groupBy({ by: ["currency"], where: { AND: [scope, { status: { notIn: ["CANCELLED", "VOIDED", "REJECTED"] } }] }, _sum: { codAmount: true } }),
+    db.order.groupBy({ by: ["currency"], where: { AND: [scope, { status: { notIn: ["CANCELLED", "VOIDED", "REJECTED", "LOST"] } }] }, _sum: { codAmount: true } }),
     db.order.findMany({ where: scope, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, trackingCode: true, customerName: true, status: true, codAmount: true, currency: true, createdAt: true, zone: { select: { name: true } } } }),
   ]);
   const c = (s: string[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count, 0);

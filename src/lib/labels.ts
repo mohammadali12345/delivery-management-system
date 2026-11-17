@@ -13,6 +13,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   POSTPONED: "Postponed",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
+  LOST: "Lost",
 };
 
 export const BATCH_TYPE_LABEL = {

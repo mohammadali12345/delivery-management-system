@@ -21,12 +21,14 @@ const STEPS: Record<string, { title: string | ((e: Event) => string); kind: Merc
   ATTEMPTED: { title: "Delivery attempt — customer not reached", kind: "status" },
   POSTPONED: { title: (e) => `Delivery postponed${dateOf(e.note)}`, kind: "status" },
   DELIVERED: { title: "Delivered to the customer", kind: "custody" },
+  DELIVERY_CORRECTED: { title: "Delivery record corrected — still out for delivery", kind: "custody" },
   CANCELLED: { title: "Cancelled — will be returned to you", kind: "status" },
   CHECKED_IN: { title: "Back at our warehouse for another attempt", kind: "custody" },
   RETURN_RECEIVED: { title: "Returned package back at our warehouse", kind: "custody" },
   READY_FOR_MERCHANT: { title: "Ready to be handed back to you", kind: "custody" },
   RETURNED_TO_MERCHANT: { title: "Handed back to you", kind: "custody" },
   MISSING: { title: "Being located by our team", kind: "custody" },
+  LOST: { title: "Declared lost — our team will contact you", kind: "status" },
   ADVANCE_APPROVED: { title: "Included in an approved advance", kind: "finance" },
 };
 

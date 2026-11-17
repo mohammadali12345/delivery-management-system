@@ -13,15 +13,18 @@ export const lifecycle = defineMachine<OrderStatus>("lifecycle", {
   REJECTED: [],
   REGISTERED: ["PICKED_UP", "VOIDED", "CANCELLED"],
   VOIDED: [],
-  PICKED_UP: ["IN_WAREHOUSE", "CANCELLED"],
-  IN_WAREHOUSE: ["OUT_FOR_DELIVERY", "CANCELLED"],
+  // → LOST: only for a package whose custody is MISSING, by a supervisor (see missing/service.ts).
+  PICKED_UP: ["IN_WAREHOUSE", "CANCELLED", "LOST"],
+  IN_WAREHOUSE: ["OUT_FOR_DELIVERY", "CANCELLED", "LOST"],
   // → IN_WAREHOUSE: brought back on a return check-in without a recorded outcome.
-  OUT_FOR_DELIVERY: ["DELIVERED", "ATTEMPTED", "POSTPONED", "CANCELLED", "IN_WAREHOUSE"],
+  OUT_FOR_DELIVERY: ["DELIVERED", "ATTEMPTED", "POSTPONED", "CANCELLED", "IN_WAREHOUSE", "LOST"],
   // ATTEMPTED ↔ POSTPONED: the driver still holds it and the customer sets a new date (or misses it).
-  ATTEMPTED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "POSTPONED"],
-  POSTPONED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "ATTEMPTED"],
-  DELIVERED: [],
-  CANCELLED: [],
+  ATTEMPTED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "POSTPONED", "LOST"],
+  POSTPONED: ["OUT_FOR_DELIVERY", "IN_WAREHOUSE", "CANCELLED", "ATTEMPTED", "LOST"],
+  // DELIVERED → OUT_FOR_DELIVERY: supervisor correction of a delivery recorded by mistake (before settlement).
+  DELIVERED: ["OUT_FOR_DELIVERY"],
+  CANCELLED: ["LOST"],
+  LOST: [],
 });
 
 export const returnStage = defineMachine<ReturnStage>("returnStage", {
@@ -40,8 +43,10 @@ export const custody = defineMachine<Custody>("custody", {
   WITH_PICKUP_AGENT: ["AT_WAREHOUSE", "MISSING", "AT_MERCHANT"],
   AT_WAREHOUSE: ["WITH_DRIVER", "RETURNED_TO_MERCHANT", "MISSING"],
   WITH_DRIVER: ["DELIVERED_TO_RECIPIENT", "AT_WAREHOUSE", "MISSING"],
-  MISSING: ["AT_WAREHOUSE", "WITH_PICKUP_AGENT", "WITH_DRIVER"],
-  DELIVERED_TO_RECIPIENT: [],
+  MISSING: ["AT_WAREHOUSE", "WITH_PICKUP_AGENT", "WITH_DRIVER", "LOST"],
+  LOST: [],
+  // → WITH_DRIVER: supervisor correction of a delivery recorded by mistake.
+  DELIVERED_TO_RECIPIENT: ["WITH_DRIVER"],
   RETURNED_TO_MERCHANT: [],
 });
 
@@ -57,9 +62,10 @@ export const merchantFinance = defineMachine<MerchantFinStatus>("merchantFinance
 
 export const cod = defineMachine<CodStatus>("cod", {
   NOT_COLLECTED: ["HELD_BY_DRIVER", "NOT_APPLICABLE"],
-  HELD_BY_DRIVER: ["SETTLED"],
+  // → NOT_COLLECTED: a delivery recorded by mistake is corrected before its cash is settled.
+  HELD_BY_DRIVER: ["SETTLED", "NOT_COLLECTED"],
   SETTLED: [],
-  NOT_APPLICABLE: [],
+  NOT_APPLICABLE: ["NOT_COLLECTED"],
 });
 
 /** Lifecycle statuses where an order is still "in the pipeline" (not final). */
@@ -94,4 +100,5 @@ export const CUSTODY_FOR_STATUS: Record<OrderStatus, readonly Custody[]> = {
   POSTPONED: ["WITH_DRIVER", "AT_WAREHOUSE", "MISSING"],
   DELIVERED: ["DELIVERED_TO_RECIPIENT"],
   CANCELLED: ["AT_MERCHANT", "WITH_PICKUP_AGENT", "AT_WAREHOUSE", "WITH_DRIVER", "RETURNED_TO_MERCHANT", "MISSING"],
+  LOST: ["LOST"],
 };

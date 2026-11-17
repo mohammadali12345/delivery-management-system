@@ -19,7 +19,7 @@ import { db } from "@/server/db";
 import { BARCODE_RE } from "./schemas";
 import { activeFeeRules } from "./service";
 
-const FINAL: OrderStatus[] = ["DELIVERED", "CANCELLED", "VOIDED", "REJECTED"];
+const FINAL: OrderStatus[] = ["DELIVERED", "CANCELLED", "VOIDED", "REJECTED", "LOST"];
 const FIN_OPEN = ["NOT_ELIGIBLE", "ELIGIBLE"] as const;
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));

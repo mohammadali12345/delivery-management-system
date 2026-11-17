@@ -178,27 +178,27 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "missing",
-    title: "Missing packages",
-    description: "Packages whose custody was broken at a handover, with the last person responsible.",
+    title: "Missing and lost packages",
+    description: "Packages whose custody was broken at a handover (still missing, or declared lost), with the last person responsible.",
     permission: "reports.view",
     filters: ["merchant"],
     async run(f, limit) {
       const rows = await db.order.findMany({
-        where: { custody: "MISSING", ...(f.merchantId ? { merchantId: f.merchantId } : {}) },
+        where: { custody: { in: ["MISSING", "LOST"] }, ...(f.merchantId ? { merchantId: f.merchantId } : {}) },
         orderBy: { updatedAt: "asc" }, take: limit + 1,
         select: {
-          id: true, trackingCode: true, customerName: true, status: true, codAmount: true, currency: true, merchant: { select: { name: true } }, custodyHolder: { select: { name: true, role: true } },
-          custodyEvents: { where: { toCustody: "MISSING" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true, reason: true } },
+          id: true, trackingCode: true, customerName: true, status: true, custody: true, codAmount: true, currency: true, merchant: { select: { name: true } }, custodyHolder: { select: { name: true, role: true } },
+          custodyEvents: { where: { toCustody: { in: ["MISSING", "LOST"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true, reason: true } },
         },
       });
       return {
         truncated: rows.length > limit,
         columns: [
-          { key: "tracking", label: "Order" }, { key: "merchant", label: "Merchant" }, { key: "recipient", label: "Recipient" }, { key: "status", label: "Status" },
-          { key: "since", label: "Missing since" }, { key: "holder", label: "Last responsible" }, { key: "reason", label: "Recorded reason" }, { key: "currency", label: "Currency" }, { key: "cod", label: "COD", align: "end", money: true },
+          { key: "tracking", label: "Order" }, { key: "merchant", label: "Merchant" }, { key: "recipient", label: "Recipient" }, { key: "status", label: "Status" }, { key: "state", label: "Missing / lost" },
+          { key: "since", label: "Since" }, { key: "holder", label: "Last responsible" }, { key: "reason", label: "Recorded reason" }, { key: "currency", label: "Currency" }, { key: "cod", label: "COD", align: "end", money: true },
         ],
         rows: rows.slice(0, limit).map((o) => ({
-          tracking: o.trackingCode, merchant: o.merchant.name, recipient: o.customerName, status: ORDER_STATUS_LABEL[o.status],
+          tracking: o.trackingCode, merchant: o.merchant.name, recipient: o.customerName, status: ORDER_STATUS_LABEL[o.status], state: o.custody === "LOST" ? "Lost" : "Missing",
           since: o.custodyEvents[0] ? formatDateTime(o.custodyEvents[0].createdAt) : null, holder: o.custodyHolder?.name ?? null, reason: o.custodyEvents[0]?.reason ?? null,
           currency: o.currency, cod: o.codAmount.toFixed(2),
         })),

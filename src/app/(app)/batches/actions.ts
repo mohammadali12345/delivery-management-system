@@ -8,7 +8,8 @@ import { InvalidTransitionError } from "@/domain/state/machine";
 import { ForbiddenError, getActor, UnauthenticatedError } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { assignToDriver, closeDispatchRun, unassignOrders } from "@/server/modules/dispatch/service";
-import { cancelOrder, DeliveryError, recordOutcome, rejectCancelRequest, type OutcomeInput } from "@/server/modules/delivery/service";
+import { cancelOrder, correctDelivery, DeliveryError, recordOutcome, rejectCancelRequest, type OutcomeInput } from "@/server/modules/delivery/service";
+import { markFound, markLost, MissingError } from "@/server/modules/missing/service";
 import { closeMerchantReturn, closeReturnReceipt, createMerchantReturn, createReturnReceipt } from "@/server/modules/returns/service";
 import { recordScan, ScanError, type ScanRequest, type ScanResponse } from "@/server/modules/scanning/engine";
 import {
@@ -30,7 +31,7 @@ async function run<T>(fn: (actor: NonNullable<Awaited<ReturnType<typeof getActor
   } catch (e) {
     if (e instanceof ForbiddenError || e instanceof UnauthenticatedError) return { ok: false, error: "You are not allowed to do this" };
     if (e instanceof BatchError) return { ok: false, error: e.message, existingId: e.existingId };
-    if (e instanceof ScanError || e instanceof DeliveryError) return { ok: false, error: e.message };
+    if (e instanceof ScanError || e instanceof DeliveryError || e instanceof MissingError) return { ok: false, error: e.message };
     if (e instanceof InvalidTransitionError) return { ok: false, error: "This change is not allowed in the order's current state" };
     if (e instanceof ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
     throw e;
@@ -115,6 +116,24 @@ export async function cancelOrderAction(orderId: string, reason: string) {
 
 export async function rejectCancelRequestAction(orderId: string, reason: string) {
   const r = await run((actor) => rejectCancelRequest(actor, { orderId, reason }));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function markFoundAction(orderId: string, reason: string) {
+  const r = await run((actor) => markFound(actor, { orderId, reason }));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function markLostAction(orderId: string, reason: string) {
+  const r = await run((actor) => markLost(actor, { orderId, reason }));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+export async function correctDeliveryAction(orderId: string, reason: string) {
+  const r = await run((actor) => correctDelivery(actor, { orderId, reason }));
   if (r.ok) revalidatePath("/", "layout");
   return r;
 }
