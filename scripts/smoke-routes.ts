@@ -33,7 +33,7 @@ function discover(): Route[] {
       const permission = (src.match(/requirePermission\("([^"]+)"\)/)?.[1] ?? src.match(/hasPermission\(actor\.role, "([^"]+)"\)/)?.[1] ?? null) as Permission | null;
       const redirectOnly = !permission && /\bredirect\(/.test(src) && !/requireActor/.test(src);
       const path = file.replace(/^src\/app/, "").replace(/\/\([^)]+\)/g, "").replace(/\/(page\.tsx|route\.ts)$/, "") || "/";
-      return { path, file, permission, staffShell: file.includes("/(app)/"), redirectOnly };
+      return { path, file, permission, staffShell: /[\/]\(app(-v2)?\)[\/]/.test(file), redirectOnly };
     })
     // Public pages and pages that only redirect elsewhere have nothing to authorize.
     .filter((r) => !r.redirectOnly && r.path !== "/" && r.path !== "/login" && r.path !== "/unauthorized");

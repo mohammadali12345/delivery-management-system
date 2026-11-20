@@ -35,7 +35,7 @@ export type WorkspaceItem = {
 
 export type Kind = "PICKUP" | "WAREHOUSE_RECEIPT" | "DISPATCH" | "RETURN_RECEIPT" | "MERCHANT_RETURN";
 
-const VERB: Record<Kind, { done: string; doneShort: string; remaining: string; closeTitle: string; missingHelp: string; notePlaceholder: string; emptyCancels?: string }> = {
+export const VERB: Record<Kind, { done: string; doneShort: string; remaining: string; closeTitle: string; missingHelp: string; notePlaceholder: string; emptyCancels?: string }> = {
   PICKUP: {
     done: "Collected",
     doneShort: "collected",
@@ -140,8 +140,12 @@ function useLive() {
   return live;
 }
 
-export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; code: string; type: Kind }; initialRecent: ScanOutcome[] }) {
-  const verbs = VERB[batch.type];
+/**
+ * The recorded-scan queue: codes are sent one at a time, in order, each with its own
+ * clientScanId; network failures retry with the same id (the server replays). Shared
+ * by every scanning layout so they all behave identically.
+ */
+export function useScanQueue(batch: { id: string }, initialRecent: ScanOutcome[]) {
   const { items, setItems, progress, setProgress } = useLive();
   const [recent, setRecent] = useState<ScanOutcome[]>(initialRecent);
   const [pending, setPending] = useState(0);
@@ -162,6 +166,7 @@ export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; 
       detail: r.message + (r.order ? ` · ${r.order.merchantName} → ${r.order.zoneName}` : ""),
       href: r.order ? `/orders/${r.order.id}` : undefined,
       at: new Date(),
+      meta: { label: SCAN_RESULT_META[r.result].label, message: r.message, trackingCode: r.order?.trackingCode, customerName: r.order?.customerName, route: r.order ? `${r.order.merchantName} → ${r.order.zoneName}` : undefined },
     };
     setLatest(outcome);
     setRecent((prev) => [outcome, ...prev.filter((p) => p.id !== outcome.id)].slice(0, 60));
@@ -190,7 +195,7 @@ export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; 
   }, [sound, setItems, setProgress]);
 
   const fail = useCallback((code: string, message: string) => {
-    const outcome: ScanOutcome = { id: newScanId(), code, status: "error", title: "Scan not recorded", detail: message, at: new Date() };
+    const outcome: ScanOutcome = { id: newScanId(), code, status: "error", title: "Scan not recorded", detail: message, at: new Date(), meta: { label: "Not recorded", message } };
     setLatest(outcome);
     setRecent((prev) => [outcome, ...prev].slice(0, 60));
     setSessionStats((s) => ({ ...s, problems: s.problems + 1 }));
@@ -237,6 +242,12 @@ export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; 
   );
 
   const all = useMemo(() => [...items.values()], [items]);
+  return { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue };
+}
+
+export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; code: string; type: Kind }; initialRecent: ScanOutcome[] }) {
+  const verbs = VERB[batch.type];
+  const { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue } = useScanQueue(batch, initialRecent);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] [&>*]:min-w-0">
@@ -338,7 +349,7 @@ const TABS = [
   { key: "UNEXPECTED", label: "Not on list", match: (i: WorkspaceItem) => i.result === "UNEXPECTED" },
 ] as const;
 
-function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceItem[]; verbs: (typeof VERB)[Kind]; showMerchant: boolean }) {
+export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceItem[]; verbs: (typeof VERB)[Kind]; showMerchant: boolean }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("PENDING");
   const [q, setQ] = useState("");
   const current = TABS.find((t) => t.key === tab)!;

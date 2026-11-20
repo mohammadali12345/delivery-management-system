@@ -13,7 +13,7 @@ import { createReceiptAction } from "../../batches/actions";
 type Incoming = { id: string; code: string; merchantName: string; assigneeName: string; closedAt: string | null; inbound: number };
 
 /** Pick the pickup batches being handed over, then open one receipt for all of them. */
-export function StartReceipt({ incoming }: { incoming: Incoming[] }) {
+export function StartReceipt({ incoming, basePath = "/warehouse/receive" }: { incoming: Incoming[]; basePath?: string }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState<"batches" | "exceptions" | null>(null);
@@ -36,7 +36,7 @@ export function StartReceipt({ incoming }: { incoming: Incoming[] }) {
       const r = await createReceiptAction(ids);
       if (!r.ok) return void toast.error(r.error);
       toast.success(`${r.data.code} opened — ${r.data.expected} package(s) expected`);
-      router.push(`/warehouse/receive/${r.data.id}`);
+      router.push(`${basePath}/${r.data.id}`);
     } finally {
       setBusy(null);
     }

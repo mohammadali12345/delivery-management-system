@@ -14,6 +14,8 @@ export type ScanOutcome = {
   detail?: string;
   href?: string;
   at: Date;
+  /** Structured parts of a recorded scan, for layouts that show them separately. */
+  meta?: { label: string; message: string; trackingCode?: string; customerName?: string; route?: string };
 };
 
 let audioCtx: AudioContext | null = null;
