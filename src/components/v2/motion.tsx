@@ -54,7 +54,7 @@ export function LinkTabs({ id, label, items, variant = "underline", className }:
     return (
       <nav aria-label={label} className={cn("relative inline-flex rounded-[var(--r-md)] border border-border bg-surface-3/70 p-[3px]", className)}>
         {items.map((i) => (
-          <Link key={i.href} href={i.href} scroll={false} aria-current={i.active ? "true" : undefined} className={cn("relative inline-flex h-7 items-center rounded-[var(--r-sm)] px-2.5 text-meta font-medium transition-colors", i.active ? "text-fg" : "text-muted hover:text-fg")}>
+          <Link key={i.href} href={i.href} scroll={false} aria-current={i.active ? "true" : undefined} className={cn("relative inline-flex h-7 items-center whitespace-nowrap rounded-[var(--r-sm)] px-2.5 text-meta font-medium transition-colors", i.active ? "text-fg" : "text-muted hover:text-fg")}>
             {i.active && <motion.span layoutId={`${id}-pill`} transition={spring} className="absolute inset-0 rounded-[var(--r-sm)] bg-surface shadow-[var(--highlight),var(--shadow-sm)]" aria-hidden />}
             <span className="relative">{i.label}</span>
           </Link>
