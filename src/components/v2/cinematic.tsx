@@ -55,6 +55,11 @@ const Y = 64;
 // A gentle lane through the five stations: rises, dips, rises, dips (like the sign-in air lane).
 const PATH = `M${XS[0]} ${Y} C 166 26, 233 26, ${XS[1]} ${Y} S 433 102, ${XS[2]} ${Y} S 633 26, ${XS[3]} ${Y} S 833 102, ${XS[4]} ${Y}`;
 
+const NETWORK = {
+  arcs: ["M40 260 Q 220 120 420 210", "M420 210 Q 610 60 820 150", "M120 60 Q 330 20 520 90", "M520 90 Q 760 200 970 70", "M260 300 Q 520 250 760 300"],
+  dots: [[40, 260], [420, 210], [820, 150], [120, 60], [520, 90], [970, 70], [260, 300], [760, 300]] as [number, number][],
+};
+
 function Parcel({ dur, begin }: { dur: number; begin: number }) {
   return (
     <g className="lab-parcel">
@@ -79,6 +84,11 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
   const live = exceptions.filter((e) => e.count > 0);
   return (
     <section className="lab-hero" aria-label="Shipment pipeline">
+      {/* Shipment-network atmosphere (shown by treatments that use it): faint lanes between hubs */}
+      <svg className="lab-network" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        {NETWORK.arcs.map((d) => <path key={d} d={d} className="lab-arc" />)}
+        {NETWORK.dots.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" className="lab-netdot" />)}
+      </svg>
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-5 sm:px-7 sm:pt-6">
         <div>
           <div className="text-meta font-medium text-[var(--hero-muted)]">Right now</div>

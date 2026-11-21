@@ -17,6 +17,7 @@ import { Num } from "@/components/v2/motion";
 export const metadata = { title: "Visual direction lab (preview)" };
 
 const TREATMENTS = [
+  { key: "midnight", name: "D · Midnight", line: "Midnight Logistics: layered navy surfaces, electric blue for action, cyan light for routes and focus, a glowing shipment network behind the pipeline." },
   { key: "harbour", name: "A · Harbour", line: "Navy control tower, petrol to teal light, cool paper. The closest evolution of Waybill." },
   { key: "tidewater", name: "B · Tidewater", line: "Deep petrol on warm paper, with a brass thread for things that move: parcels, the active route, the call to action's edge." },
   { key: "nightshift", name: "C · Night shift", line: "Dark-first control room: ink surfaces, teal light, a travelling border on the main chart when you hover it." },
@@ -27,7 +28,7 @@ const RANGE_LABEL: Record<Range, string> = { "7d": "last 7 days", "30d": "last 3
 export default async function VisualLab({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const actor = await requirePermission("dashboard.view");
   const params = await searchParams;
-  const t: Treatment = (TREATMENTS.find((x) => x.key === sp(params, "t"))?.key ?? "harbour") as Treatment;
+  const t: Treatment = (TREATMENTS.find((x) => x.key === sp(params, "t"))?.key ?? "midnight") as Treatment;
   const range = parseV2Range(sp(params, "range"));
   const { from } = periodBounds(range);
   const to = (perm: Permission, href: string) => (hasPermission(actor.role, perm) ? href : undefined);
@@ -74,7 +75,7 @@ export default async function VisualLab({ searchParams }: { searchParams: Promis
               <p className="text-meta text-muted">{TREATMENTS.find((x) => x.key === t)!.line} Only this page changes; real data, no effect on other screens.</p>
             </div>
           </div>
-          <LinkTabs id="lab-t" variant="pill" label="Treatment" items={TREATMENTS.map((x) => ({ href: href({ t: x.key }), label: x.name, active: x.key === t }))} />
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]"><LinkTabs id="lab-t" variant="pill" label="Treatment" items={TREATMENTS.map((x) => ({ href: href({ t: x.key }), label: x.name, active: x.key === t }))} /></div>
         </div>
 
         {/* Title row: one special button, routine ones stay plain */}

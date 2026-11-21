@@ -45,7 +45,8 @@ function NavItems({ groups, onNavigate, layoutKey }: { groups: NavGroup[]; onNav
               const Icon = NAV_ICONS[item.icon]!;
               const preview = PREVIEW_ROUTES[item.href];
               const href = preview ?? item.href;
-              const active = href === "/preview" ? pathname === "/preview" : pathname === href || pathname.startsWith(`${href}/`);
+              // The visual lab is a dashboard experiment, so it lights the Dashboard station.
+              const active = href === "/preview" ? pathname === "/preview" || pathname === "/preview/lab" : pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <li key={item.href} className="relative">
                   <Link
