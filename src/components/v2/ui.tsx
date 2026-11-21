@@ -228,7 +228,7 @@ export function SegmentBar({ items }: { items: { key: string; label: string; cou
   if (total === 0) return <p className="py-8 text-center text-body text-subtle">No shipments yet</p>;
   return (
     <div>
-      <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-[var(--r-xs)]" role="img" aria-label={items.map((i) => `${i.label} ${i.count}`).join(", ")}>
+      <div className="wb-segbar flex h-2.5 gap-[2px] overflow-hidden rounded-[var(--r-xs)]" role="img" aria-label={items.map((i) => `${i.label} ${i.count}`).join(", ")}>
         {items.filter((i) => i.count > 0).map((i) => (
           <span key={i.key} className="h-full" style={{ width: `${(i.count / total) * 100}%`, background: i.color }} title={`${i.label}: ${i.count.toLocaleString()} (${((i.count / total) * 100).toFixed(1)}%)`} />
         ))}

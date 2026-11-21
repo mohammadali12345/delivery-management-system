@@ -7,7 +7,7 @@ import { driverBoard, parseV2Range, periodBounds, periodComparison, statusGroups
 import { postingEnabled } from "@/server/modules/finance/common";
 import { sp, type SearchParams } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { LabTheme, Lit, RouteHero, VolumeLux } from "@/components/v2/cinematic";
+import { LabTheme, Lit, Meter, RouteHero, Spark, VolumeLux } from "@/components/v2/cinematic";
 import { usdFirst } from "@/components/v2/format";
 import { LinkTabs } from "@/components/v2/motion";
 import { Delta, Money, Page, SegmentBar } from "@/components/v2/ui";
@@ -51,12 +51,12 @@ export default async function VisualLab({ searchParams }: { searchParams: Promis
     { key: "delivered", label: "Delivered today", count: k.deliveredToday, hint: `${k.failedToday} failed or postponed`, href: to("orders.view.all", "/preview/orders?view=delivered"), icon: <CircleCheck /> },
   ];
   const against = `previous ${RANGE_LABEL[range].replace("last ", "")}`;
-  const groupColor: Record<string, string> = { pending: "var(--node-1)", transit: "var(--node-2)", warehouse: "var(--node-3)", out: "var(--node-4)", delivered: "var(--primary)", returns: "var(--status-serious)", missing: "var(--status-critical)" };
+  const groupColor: Record<string, string> = { pending: "var(--node-1)", transit: "var(--node-2)", warehouse: "var(--node-3)", out: "var(--node-4)", delivered: "var(--seg-delivered, var(--primary))", returns: "var(--status-serious)", missing: "var(--status-critical)" };
   const maxDriver = Math.max(1, ...drivers.map((x) => x.delivered + x.failed));
   const figures = [
-    { id: "lab-received", label: "Received", value: c.received, delta: <Delta current={c.received} previous={p.received} against={against} /> },
-    { id: "lab-delivered", label: "Delivered", value: c.delivered, delta: <Delta current={c.delivered} previous={p.delivered} against={against} /> },
-    { id: "lab-failed", label: "Failed attempts", value: c.failed, delta: <Delta current={c.failed} previous={p.failed} goodWhenUp={false} against={against} /> },
+    { id: "lab-received", label: "Received", value: c.received, delta: <Delta current={c.received} previous={p.received} against={against} />, spark: series.map((x) => x.received), tone: "cyan" as const },
+    { id: "lab-delivered", label: "Delivered", value: c.delivered, delta: <Delta current={c.delivered} previous={p.delivered} against={against} />, spark: series.map((x) => x.delivered), tone: "blue" as const },
+    { id: "lab-failed", label: "Failed attempts", value: c.failed, delta: <Delta current={c.failed} previous={p.failed} goodWhenUp={false} against={against} />, spark: series.map((x) => x.failed), tone: "bad" as const },
   ];
 
   return (
@@ -81,7 +81,10 @@ export default async function VisualLab({ searchParams }: { searchParams: Promis
         {/* Title row: one special button, routine ones stay plain */}
         <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="mb-1 text-meta font-medium text-subtle">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
+            <div className="mb-1 flex items-center gap-2 text-meta font-medium text-subtle">
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+              <span className="inline-flex items-center gap-1.5 font-normal"><span className="lab-live-dot" aria-hidden />Updated {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+            </div>
             <h1 className="wb-fig text-h2 font-semibold sm:text-h1">Operations</h1>
             <p className="mt-1 text-body text-muted">{k.total.toLocaleString()} shipments on record · trends cover the {RANGE_LABEL[range]}</p>
           </div>
@@ -113,12 +116,14 @@ export default async function VisualLab({ searchParams }: { searchParams: Promis
               <div className="text-meta font-medium text-muted">{f.label}</div>
               <div className="wb-fig mt-2 text-h2 font-semibold leading-none xl:text-h1"><Num id={f.id} value={f.value} /></div>
               <div className="mt-2 min-h-[18px]">{f.delta}</div>
+              <div className="-mx-4 -mb-4 mt-3 h-11 overflow-hidden rounded-b-[inherit] sm:-mx-5"><Spark values={f.spark} tone={f.tone} label={`${f.label} per day, ${RANGE_LABEL[range]}`} /></div>
             </Lit>
           ))}
           <Lit className="wb-card px-4 py-4 sm:px-5">
             <div className="text-meta font-medium text-muted">Success rate</div>
             <div className="wb-fig mt-2 text-h2 font-semibold leading-none text-primary xl:text-h1">{c.rate === null ? "—" : <>{(c.rate * 100).toFixed(1)}<span className="text-h3 font-medium opacity-70">%</span></>}</div>
             <div className="mt-2 min-h-[18px]">{c.rate === null ? <span className="text-meta text-subtle">No completed deliveries</span> : <Delta current={c.rate} previous={p.rate} format={(n) => `${Math.abs(n).toFixed(1)}%`} against={against} />}</div>
+            <div className="mt-4">{c.rate !== null && <Meter value={c.rate} label={`Success rate ${(c.rate * 100).toFixed(1)} percent`} />}</div>
           </Lit>
         </div>
 
@@ -142,21 +147,21 @@ export default async function VisualLab({ searchParams }: { searchParams: Promis
               <p className="mt-0.5 text-meta text-muted">Completed in the {RANGE_LABEL[range]}; cash held right now</p>
             </div>
             <table className="mt-3 w-full text-body">
-              <thead><tr className="wb-eyebrow"><th className="px-4 pb-2 text-start font-semibold sm:px-5">Driver</th><th className="pb-2 text-start font-semibold">Delivered / failed</th><th className="px-4 pb-2 text-end font-semibold sm:px-5">Cash held</th></tr></thead>
+              <thead><tr className="wb-eyebrow"><th className="px-4 pb-2 text-start font-semibold sm:px-5">Driver</th><th className="hidden pb-2 text-start font-semibold sm:table-cell">Delivered / failed</th><th className="px-4 pb-2 text-end font-semibold sm:px-5">Cash held</th></tr></thead>
               <tbody>
                 {drivers.map((x) => (
                   <tr key={x.id} className="group border-t border-border transition-colors duration-100 hover:bg-[var(--surface-2)]">
-                    <td className="px-4 py-2.5 sm:px-5"><PersonChip name={x.name} /></td>
-                    <td className="py-2.5 pe-3">
+                    <td className="px-4 py-2.5 sm:px-5"><PersonChip name={x.name} /><div className="wb-num mt-0.5 ps-8 text-meta text-muted sm:hidden">{x.delivered} delivered · {x.failed} failed</div></td>
+                    <td className="hidden py-2.5 pe-3 sm:table-cell">
                       <div className="flex items-center gap-2.5">
-                        <div className="relative hidden h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-surface-3 md:block">
+                        <div className="lab-track relative hidden h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-surface-3 md:block">
                           <span className="absolute inset-y-0 start-0 rounded-full bg-[var(--status-good)] transition-[filter] group-hover:brightness-110" style={{ width: `${(x.delivered / maxDriver) * 100}%` }} />
                           {x.failed > 0 && <span className="absolute inset-y-0 rounded-full bg-[var(--status-critical)]" style={{ insetInlineStart: `${(x.delivered / maxDriver) * 100}%`, width: `${(x.failed / maxDriver) * 100}%` }} />}
                         </div>
                         <span className="wb-num whitespace-nowrap text-muted"><span className="font-medium text-fg">{x.delivered}</span> / {x.failed}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-end sm:px-5">{x.cash.length ? usdFirst(x.cash).map((m) => <div key={m.currency}><Money amount={m.amount} currency={m.currency} size="sm" /></div>) : <span className="text-subtle">—</span>}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-end sm:px-5">{x.cash.length ? usdFirst(x.cash).map((m) => <div key={m.currency}><Money amount={m.amount} currency={m.currency} size="sm" /></div>) : <span className="text-subtle">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

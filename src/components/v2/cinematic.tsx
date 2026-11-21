@@ -5,7 +5,7 @@
 // load; the only continuous motion is the parcels and the live station, and both
 // stop under prefers-reduced-motion. Data and links come from the caller.
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { Area, ComposedChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
@@ -55,9 +55,14 @@ const Y = 64;
 // A gentle lane through the five stations: rises, dips, rises, dips (like the sign-in air lane).
 const PATH = `M${XS[0]} ${Y} C 166 26, 233 26, ${XS[1]} ${Y} S 433 102, ${XS[2]} ${Y} S 633 26, ${XS[3]} ${Y} S 833 102, ${XS[4]} ${Y}`;
 
+// The shipment network behind the route (image-3 atmosphere): lanes between hubs, each
+// with a comet of light that travels it now and then.
 const NETWORK = {
-  arcs: ["M40 260 Q 220 120 420 210", "M420 210 Q 610 60 820 150", "M120 60 Q 330 20 520 90", "M520 90 Q 760 200 970 70", "M260 300 Q 520 250 760 300"],
-  dots: [[40, 260], [420, 210], [820, 150], [120, 60], [520, 90], [970, 70], [260, 300], [760, 300]] as [number, number][],
+  arcs: [
+    "M-20 250 Q 180 120 380 200", "M380 200 Q 560 70 760 140", "M760 140 Q 900 60 1030 110", "M90 70 Q 300 10 500 95",
+    "M500 95 Q 700 190 900 260", "M180 330 Q 420 240 640 300", "M380 200 Q 470 290 640 300", "M500 95 Q 620 30 760 140",
+  ],
+  hubs: [[380, 200], [760, 140], [90, 70], [500, 95], [900, 260], [640, 300]] as [number, number][],
 };
 
 function Parcel({ dur, begin }: { dur: number; begin: number }) {
@@ -86,8 +91,21 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
     <section className="lab-hero" aria-label="Shipment pipeline">
       {/* Shipment-network atmosphere (shown by treatments that use it): faint lanes between hubs */}
       <svg className="lab-network" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        {NETWORK.arcs.map((d) => <path key={d} d={d} className="lab-arc" />)}
-        {NETWORK.dots.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" className="lab-netdot" />)}
+        <defs>
+          <linearGradient id="lab-net-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0" stopColor="var(--lane-a)" />
+            <stop offset="0.5" stopColor="var(--lane-b)" />
+            <stop offset="1" stopColor="var(--lane-a)" />
+          </linearGradient>
+        </defs>
+        {NETWORK.arcs.map((d) => <path key={d} d={d} stroke="url(#lab-net-g)" className="lab-arc" />)}
+        {!reduce && NETWORK.arcs.map((d, i) => <path key={`c${d}`} d={d} pathLength={1} className="lab-comet" style={{ animationDelay: `${-i * 1.7}s`, animationDuration: `${6 + (i % 3) * 1.5}s` }} />)}
+        {NETWORK.hubs.map(([x, y], i) => (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+            {!reduce && <circle r="5" className="lab-nethalo lab-breathe" style={{ animationDelay: `${i * 0.5}s` }} />}
+            <circle r="2.4" className="lab-netdot" />
+          </g>
+        ))}
       </svg>
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-5 sm:px-7 sm:pt-6">
         <div>
@@ -110,6 +128,7 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
             </linearGradient>
           </defs>
           <path d={PATH} fill="none" stroke="var(--hero-line)" strokeWidth="2" />
+          <path d={PATH} fill="none" stroke="url(#lab-lane)" strokeWidth="9" strokeLinecap="round" pathLength={1} className="lab-draw lab-lane-glow" />
           <path d={PATH} fill="none" stroke="url(#lab-lane)" strokeWidth="2.5" strokeLinecap="round" pathLength={1} className="lab-draw" />
           {!reduce && <path d={PATH} fill="none" stroke="var(--lane-b)" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" className="lab-flow" />}
           {!reduce && [0, 3.4, 6.8].map((b) => <Parcel key={b} dur={10.2} begin={-b} />)}
@@ -118,9 +137,10 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
             const isLive = s.key === liveKey && s.count > 0;
             return (
               <g key={s.key} transform={`translate(${XS[i]} ${Y})`} className="lab-node" style={{ animationDelay: `${180 + i * 90}ms` }}>
-                {isLive && !reduce && <circle r="10" fill="var(--lane-b)" className="lab-breathe" />}
-                <circle r={on ? 13 : 10} fill="var(--hero-2)" stroke={`var(--node-${i + 1})`} strokeWidth={on ? 3 : 2.5} style={{ transition: "r 160ms var(--ease-out), stroke-width 160ms" }} />
-                <circle r={on ? 5.5 : 4} fill={`var(--node-${i + 1})`} style={{ transition: "r 160ms var(--ease-out)" }} />
+                <circle r="23" fill={`var(--node-${i + 1})`} opacity={on ? 0.24 : 0.1} style={{ transition: "opacity 200ms var(--ease-out)" }} />
+                {isLive && !reduce && <circle r="14" fill={`var(--node-${i + 1})`} className="lab-breathe" />}
+                <circle r={on ? 16 : 14} fill="var(--hero-2)" stroke={`var(--node-${i + 1})`} strokeWidth={on ? 2.5 : 2} className="lab-marker" style={{ transition: "r 160ms var(--ease-out), stroke-width 160ms" }} />
+                {isValidElement(s.icon) && cloneElement(s.icon as React.ReactElement<{ size?: number; x?: number; y?: number; color?: string; strokeWidth?: number }>, { size: 14, x: -7, y: -7, color: `var(--node-${i + 1})`, strokeWidth: 2.25 })}
               </g>
             );
           })}
@@ -156,7 +176,7 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
         })}
       </ol>
 
-      <div className="relative flex flex-wrap items-center gap-2 border-t border-[var(--hero-line)] px-5 py-3 sm:px-7">
+      <div className="lab-hero-foot relative flex flex-wrap items-center gap-2 border-t border-[var(--hero-line)] px-5 py-3 sm:px-7">
         <span className="me-1 text-meta font-medium text-[var(--hero-muted)]">Needs a decision</span>
         {live.length === 0 ? (
           <span className="text-meta text-[var(--hero-text)]">Nothing waiting</span>
@@ -209,7 +229,7 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
   const dim = (k: "received" | "delivered") => (focus && focus !== k ? 0.18 : 1);
   const series = [
     { key: "delivered" as const, label: "Delivered", color: "var(--primary)" },
-    { key: "received" as const, label: "Received", color: "var(--chart-ink)" },
+    { key: "received" as const, label: "Received", color: "var(--series-received, var(--chart-ink))" },
   ];
   return (
     <div>
@@ -230,7 +250,7 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
           </button>
         ))}
       </div>
-      <div className="mt-4" style={{ height }}>
+      <div className={cn("mt-4", mounted && "lab-reveal")} style={{ height }}>
         {!mounted ? (
           <ChartLoading height={height} />
         ) : (
@@ -266,12 +286,62 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
                   );
                 }}
               />
-              <Line type="monotone" dataKey="received" stroke="var(--chart-ink)" strokeWidth={1.5} strokeDasharray="4 3" strokeOpacity={dim("received")} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)", fill: "var(--chart-ink)" }} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out" />
+              <Line type="monotone" dataKey="received" stroke="var(--series-received, var(--chart-ink))" strokeWidth={1.5} strokeDasharray="4 3" strokeOpacity={dim("received")} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)", fill: "var(--series-received, var(--chart-ink))", className: "lab-active-dot is-received" }} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out" />
               <Area type="monotone" dataKey="delivered" stroke="var(--primary)" strokeWidth={2.25} strokeOpacity={dim("delivered")} fill="url(#lab-area)" fillOpacity={dim("delivered")} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "var(--surface)", fill: "var(--primary)", className: "lab-active-dot" }} isAnimationActive={!reduce} animationDuration={900} animationEasing="ease-out" />
             </ComposedChart>
           </ResponsiveContainer>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ───────── Figure-card instruments ───────── */
+
+/** Smooth path through points (Catmull-Rom as cubic Béziers). */
+function smooth(pts: [number, number][]) {
+  let d = `M${pts[0]![0]} ${pts[0]![1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!, p1 = pts[i]!, p2 = pts[i + 1]!, p3 = pts[i + 2] ?? p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)}, ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/**
+ * A figure card's trend: a thin glowing line with a soft fill, drawn in once. Only when
+ * the series has something in it, so a quiet period does not draw a fake flat line.
+ */
+export function Spark({ values, tone, label }: { values: number[]; tone: "blue" | "cyan" | "bad"; label: string }) {
+  const raw = useId();
+  const id = `spk${raw.replace(/[^a-zA-Z0-9]/g, "")}`;
+  if (values.length < 2 || !values.some((v) => v > 0)) return null;
+  const W = 200, H = 44, max = Math.max(...values);
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * W, H - 4 - (v / max) * (H - 12)] as [number, number]);
+  const line = smooth(pts);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("lab-spark block h-11 w-full", `is-${tone}`)} role="img" aria-label={label}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${id})`} className="lab-spark-area" />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={1} className="lab-draw lab-spark-line" />
+    </svg>
+  );
+}
+
+/** A 0–100 % meter: a lit fill over a ticked track (the tracking-progress look). */
+export function Meter({ value, label }: { value: number; label: string }) {
+  const pct = Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <div>
+      <div className="lab-meter" role="img" aria-label={label}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <div className="wb-num mt-1.5 flex justify-between text-cap text-subtle"><span>0</span><span>100%</span></div>
     </div>
   );
 }
