@@ -15,7 +15,7 @@ import { NAV_ICONS } from "@/components/shell/icons";
 import type { NavGroup } from "@/components/shell/nav-config";
 
 /** Screens that already have a Waybill version open inside the preview. */
-export const PREVIEW_ROUTES: Record<string, string> = { "/dashboard": "/preview", "/orders": "/preview/orders", "/warehouse": "/preview/warehouse" };
+export const PREVIEW_ROUTES: Record<string, string> = { "/dashboard": "/preview", "/orders": "/preview/orders", "/warehouse": "/preview/warehouse", "/accounting": "/preview/accounting" };
 
 /** Brand mark: two stations joined by a route. */
 export function Mark({ className }: { className?: string }) {
@@ -36,8 +36,8 @@ function NavItems({ groups, onNavigate, layoutKey }: { groups: NavGroup[]; onNav
   return (
     <nav className="flex-1 overflow-y-auto px-3 pb-4 scrollbar-thin" aria-label="Main">
       {groups.map((g) => (
-        <div key={g.label} className="mt-5 first:mt-2">
-          <div className="wb-eyebrow mb-1.5 ps-[30px]">{g.label}</div>
+        <div key={g.label} className="mt-6 first:mt-2">
+          <div className="mb-1 ps-[30px] text-meta font-medium text-subtle">{g.label}</div>
           <ul className="relative">
             {/* the rail */}
             <span className="absolute bottom-3 start-[13px] top-3 w-px bg-[var(--border-strong)]" aria-hidden />
@@ -75,7 +75,7 @@ function NavItems({ groups, onNavigate, layoutKey }: { groups: NavGroup[]; onNav
                     </span>
                     <Icon className={cn("relative size-4 shrink-0", active ? "text-primary" : "text-subtle group-hover:text-muted")} strokeWidth={1.8} />
                     <span className="relative truncate">{item.label}</span>
-                    {!preview && <span className="relative ms-auto rounded-[3px] border border-border px-1 text-[10px] font-medium leading-[14px] text-subtle" title="Opens the current design">v1</span>}
+                    {!preview && <span className="relative ms-auto rounded-[var(--r-xs)] border border-border px-1 text-cap text-subtle" title="Opens the current design">v1</span>}
                   </Link>
                 </li>
               );
@@ -92,7 +92,7 @@ function Brand({ companyName }: { companyName: string }) {
     <div className="flex h-16 items-center gap-3 px-4">
       <Mark />
       <div className="min-w-0 leading-tight">
-        <div className="truncate text-ui font-semibold tracking-[-0.01em]">{PRODUCT_NAME}</div>
+        <div className="truncate text-ui font-semibold">{PRODUCT_NAME}</div>
         <div className="truncate text-meta text-subtle">{companyName}</div>
       </div>
     </div>

@@ -11,15 +11,12 @@ import { cn } from "@/lib/utils";
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 
-/** Fade-up reveal for page sections, staggered by index (≤ 6 per page). */
-export function Reveal({ index = 0, className, children }: { index?: number; className?: string; children: React.ReactNode }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
-  return (
-    <motion.div className={className} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: Math.min(index, 6) * 0.04, ease: EASE }}>
-      {children}
-    </motion.div>
-  );
+/**
+ * Section wrapper. The page has one entrance (the route template's fade and rise), so
+ * sections no longer animate on their own; `index` is kept for call sites and ignored.
+ */
+export function Reveal({ className, children }: { index?: number; className?: string; children: React.ReactNode }) {
+  return <div className={className}>{children}</div>;
 }
 
 const seen = new Set<string>();
@@ -66,12 +63,12 @@ export function LinkTabs({ id, label, items, variant = "underline", className }:
     );
   }
   return (
-    <nav aria-label={label} className={cn("-mx-1 flex gap-1 overflow-x-auto px-1 scrollbar-thin", className)}>
+    <nav aria-label={label} className={cn("-mx-1 flex gap-0.5 overflow-x-auto px-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_88%,transparent)] lg:[mask-image:none]", className)}>
       {items.map((i) => (
-        <Link key={i.href} href={i.href} scroll={false} aria-current={i.active ? "page" : undefined} className={cn("relative inline-flex h-10 shrink-0 items-center gap-2 px-2.5 text-body font-medium transition-colors", i.active ? "text-fg" : "text-muted hover:text-fg")}>
+        <Link key={i.href} href={i.href} scroll={false} aria-current={i.active ? "page" : undefined} className={cn("relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-body font-medium transition-colors", i.active ? "text-fg" : "text-muted hover:text-fg")}>
           {i.label}
           {i.count !== undefined && (
-            <span className={cn("wb-num rounded-full px-1.5 text-cap font-medium", i.alert && i.count > 0 ? "bg-danger-soft text-danger-fg" : i.active ? "bg-primary-soft text-primary-soft-fg" : "bg-surface-3 text-muted")}>{i.count.toLocaleString()}</span>
+            <span className={cn("wb-num text-meta", i.alert && i.count > 0 ? "font-semibold text-danger-fg" : i.active ? "text-fg" : "text-subtle")}>{i.count.toLocaleString()}</span>
           )}
           {i.active && <motion.span layoutId={`${id}-line`} transition={spring} className="absolute inset-x-1.5 -bottom-px h-[2px] rounded-full bg-[var(--text)]" aria-hidden />}
         </Link>

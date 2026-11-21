@@ -44,7 +44,7 @@ Status always ships with an icon and a label (`Stamp`), never colour alone.
 ### Data visualisation
 - Categorical `--series-1…8` — the colour-blind-validated palette (blue, orange, aqua, yellow, pink, green, violet, red), separate light and dark steps. Assigned in fixed order by entity, never cycled.
 - Ordinal route ramp `--stage-1…5` — single petrol hue, light → dark for early → late stations (dark mode: dark → light).
-- `--chart-grid`, `--chart-axis` — recessive structure.
+- `--chart-grid`, `--chart-axis` — recessive structure; `--chart-ink` — the neutral reference series next to the petrol accent (one accent per chart).
 - Rules: one y-axis per chart; 2 px lines; legend with values for ≥ 2 series; tooltip on every chart; USD and LBP never on the same axis or summed.
 
 ### Money identity
@@ -73,7 +73,9 @@ Loaded with `next/font` (self-hosted, `display: swap`, `preload: false` — only
 | `text-h1` | 32 / 36 | page title, headline metrics |
 | `text-display` | 44 / 46 | reserved (wall displays) |
 
-Helpers: `.wb-eyebrow` (11 px, 600, +0.08em, uppercase, subtle), `.wb-num` (tabular figures, −0.02em), `.wb-code` (mono, +0.04em). Large numbers use negative tracking (−0.035 to −0.04em).
+Helpers: `.wb-eyebrow` (11 px, 600, +0.08em, uppercase — table headers only), `.wb-num` (tabular figures, no tracking), `.wb-fig` (tabular, −0.025em — only at 20 px and up), `.wb-code` (mono, +0.04em). Labels are sentence case; uppercase is reserved for stamps, table headers and the scan result.
+
+The scale names are registered with tailwind-merge in `src/lib/utils.ts`, so `cn("text-h2", "text-muted")` keeps both.
 
 ## 3. Space and layout
 - 4 px base grid (Tailwind spacing). Card padding 16 px mobile / 20 px desktop; section gap 20 px; page gutters 16 / 24 / 40 px.

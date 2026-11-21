@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CircleAlert, FileUp, Hand, PackageSearch, Plus } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
-import { formatMoney } from "@/domain/money";
 import { hasPermission } from "@/domain/permissions";
 import { tryNormalizePhone } from "@/domain/phone";
 import { requirePermission } from "@/server/auth/guard";
@@ -17,6 +16,7 @@ import { OrderBulkActions } from "@/app/(app)/orders/bulk-actions";
 import { Money, Page, PageTitle } from "@/components/v2/ui";
 import { LinkTabs, Reveal } from "@/components/v2/motion";
 import { PersonChip, StageTrack } from "@/components/v2/shipment";
+import { fmtMoney } from "@/components/v2/format";
 
 export const metadata = { title: "Shipments (preview)" };
 const PAGE_SIZE = 25;
@@ -44,7 +44,7 @@ const columns: Column<OrderRow>[] = [
     cell: (o) => (
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <Link href={detail(o)} className="wb-code text-body font-semibold hover:text-primary">{o.trackingCode}</Link>
+          <Link href={detail(o)} className="wb-code text-body font-medium hover:text-primary">{o.trackingCode}</Link>
           {o.codDiscrepancy && <CircleAlert className="size-3.5 text-danger" aria-label="COD collected differs" />}
           {o.cancelRequestedAt && <Hand className="size-3.5 text-warning" aria-label="Cancellation requested" />}
         </div>
@@ -58,7 +58,7 @@ const columns: Column<OrderRow>[] = [
     sortKey: "customer",
     mobile: "subtitle",
     cell: (o) => (
-      <div className="min-w-0 max-w-[240px]">
+      <div className="min-w-0 max-w-[260px]">
         <div className="truncate font-medium">{o.customerName}</div>
         <div className="truncate text-meta text-muted">
           {o.zone.name}
@@ -67,7 +67,7 @@ const columns: Column<OrderRow>[] = [
       </div>
     ),
   },
-  { key: "merchant", header: "Merchant", hideable: true, mobile: "meta", cell: (o) => <span className="block max-w-[170px] truncate text-muted">{o.merchant.name}</span> },
+  { key: "merchant", header: "Merchant", hideable: true, mobile: "meta", className: "hidden lg:table-cell", cell: (o) => <span className="block max-w-[180px] truncate text-muted">{o.merchant.name}</span> },
   {
     key: "progress",
     header: "Route",
@@ -80,6 +80,7 @@ const columns: Column<OrderRow>[] = [
     header: "With",
     hideable: true,
     mobile: "hidden",
+    className: "hidden xl:table-cell",
     cell: (o) => <PersonChip name={o.custodyHolder?.name ?? o.driver?.name} role={o.custodyHolder ? (o.custody === "WITH_DRIVER" ? "Driver" : o.custody === "WITH_PICKUP_AGENT" ? "Pickup" : "Last held") : o.driver ? "Driver" : undefined} />,
   },
   {
@@ -91,7 +92,7 @@ const columns: Column<OrderRow>[] = [
     cell: (o) => (
       <div className="text-end">
         <Money amount={o.codAmount} currency={o.currency} size="sm" />
-        <div className="wb-num text-cap text-subtle">fee {formatMoney(o.deliveryFee.toString(), o.currency)}</div>
+        <div className="wb-num mt-0.5 text-cap text-subtle">fee {fmtMoney(o.deliveryFee, o.currency)}</div>
       </div>
     ),
   },
@@ -101,6 +102,7 @@ const columns: Column<OrderRow>[] = [
     sortKey: "created",
     hideable: true,
     mobile: "meta",
+    className: "hidden lg:table-cell",
     cell: (o) => (
       <div className="whitespace-nowrap">
         <div className="wb-num">{formatDate(o.createdAt)}</div>
@@ -148,7 +150,7 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
       <PageTitle
         eyebrow="Operations"
         title="Shipments"
-        subtitle="Find any package by tracking code, barcode, recipient or phone. Views follow where the package physically is."
+        subtitle="Every package, grouped by where it physically is"
         actions={
           hasPermission(actor.role, "orders.create") && (
             <>
@@ -159,16 +161,16 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
         }
       />
 
-      <Reveal index={0} className="mb-4 border-b border-border">
+      <div className="mb-4 border-b border-border">
         <LinkTabs
           id="views"
           label="Views"
           items={VIEWS.map((v, i) => ({ href: viewHref(v.key), label: v.label, active: v.key === view.key, count: counts[i]!, alert: v.alert }))}
         />
-      </Reveal>
+      </div>
 
-      <Reveal index={1} className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
-        <SearchInput placeholder="Tracking code, barcode, recipient or phone…" />
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
+        <SearchInput placeholder="Search shipments" className="lg:w-72" />
         <div className="flex flex-wrap items-center gap-2">
           <FilterSelect param="merchant" label="Merchant" options={merchants.map((m) => ({ value: m.id, label: m.name }))} />
           <FilterSelect param="zone" label="Area" options={zones.map((z) => ({ value: z.id, label: z.name }))} />
@@ -176,12 +178,12 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
           <ClearFilters params={["q", "merchant", "zone", "currency"]} />
         </div>
         <div className="flex items-center gap-3 lg:ms-auto">
-          <span className="wb-num hidden text-meta text-subtle xl:inline">{total.toLocaleString()} in “{view.label}”</span>
+          <span className="wb-num hidden text-meta text-subtle xl:inline">{total.toLocaleString()} shown</span>
           <ColumnToggle columns={columns.filter((c) => c.hideable).map((c) => ({ key: c.key, label: String(c.header) }))} />
         </div>
-      </Reveal>
+      </div>
 
-      <Reveal index={2} className="wb-table">
+      <Reveal index={0} className="wb-table">
         <SelectionProvider>
           <DataTable
             rows={rows}

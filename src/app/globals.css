@@ -292,6 +292,7 @@
   --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
   --chart-grid: #ebe9e2;
   --chart-axis: #6b6a64;
+  --chart-ink: #8a887f; /* neutral series: the reference line beside the accent */
   --status-good: #1f9d55; --status-warning: #e6a10c; --status-serious: #e07a45; --status-critical: #d03b3b;
   /* Ordinal route ramp (petrol, light to dark = early to late) */
   --stage-1: #a6d3d7; --stage-2: #6cb6bd; --stage-3: #2f949e; --stage-4: #0b6e79; --stage-5: #074f57;
@@ -336,6 +337,7 @@
   --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
   --chart-grid: #25262a;
   --chart-axis: #8f9196;
+  --chart-ink: #7d7f84;
   --status-good: #3fb27a; --status-warning: #e0a33e; --status-serious: #e07a45; --status-critical: #e5675d;
   --stage-1: #1d4d52; --stage-2: #256970; --stage-3: #2f8a93; --stage-4: #4fb3bd; --stage-5: #8fd3d9;
 }
@@ -347,7 +349,7 @@ html.v2 body { font-feature-settings: normal; background: var(--bg); }
 .v2 ::selection { background: var(--primary-soft); color: var(--primary-soft-fg); }
 
 /* Surfaces */
-.v2 .wb-canvas { background: radial-gradient(1400px 520px at 35% -280px, var(--canvas-light), transparent 70%), var(--bg); }
+.v2.wb-canvas, .v2 .wb-canvas { background: radial-gradient(1400px 520px at 35% -280px, var(--canvas-light), transparent 70%), var(--bg); }
 .v2 .wb-card {
   background: var(--lit), var(--surface);
   border: 1px solid var(--border);
@@ -362,7 +364,9 @@ html.v2 body { font-feature-settings: normal; background: var(--bg); }
 
 /* Typography helpers */
 .v2 .overline, .v2 .wb-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); }
-.v2 .wb-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.v2 .wb-num { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* Large figures and titles (≥ 20 px) only: tight tracking never goes on small text. */
+.v2 .wb-fig { font-variant-numeric: tabular-nums; letter-spacing: -0.025em; }
 .v2 .wb-code { font-family: var(--font-plex-mono), ui-monospace, monospace; letter-spacing: 0.04em; }
 
 /* Waybill label strip: tracking codes look like the printed label */
@@ -386,8 +390,8 @@ html.v2 body { font-feature-settings: normal; background: var(--bg); }
 /* Data table skin */
 .v2 .wb-table > div.rounded-lg { border-radius: var(--r-lg); box-shadow: var(--highlight), var(--shadow-sm); background: var(--lit), var(--surface); }
 .v2 .wb-table thead tr { background: var(--surface-2); }
-.v2 .wb-table thead th { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-subtle); padding-top: 9px; padding-bottom: 9px; }
-.v2 .wb-table tbody td { padding-top: 11px; padding-bottom: 11px; }
+.v2 .wb-table thead th { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); padding-top: 8px; padding-bottom: 8px; white-space: nowrap; }
+.v2 .wb-table tbody td { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; }
 .v2 .wb-table tbody tr { transition: background-color var(--dur-instant) linear; }
 .v2 .wb-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
 

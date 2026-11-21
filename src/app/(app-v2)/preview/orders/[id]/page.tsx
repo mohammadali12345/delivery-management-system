@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CircleAlert, Hand, MapPin, Phone, ScanLine, Store, Truck } from "lucide-react";
-import { formatMoney, toDecimal } from "@/domain/money";
+import { toDecimal } from "@/domain/money";
 import { tryNormalizePhone } from "@/domain/phone";
 import { waLink, WA_TEMPLATES } from "@/domain/whatsapp";
 import { hasPermission } from "@/domain/permissions";
@@ -20,6 +20,7 @@ import { CancelActions, CorrectDeliveryAction } from "@/app/(app)/orders/[id]/de
 import { MissingActions } from "@/app/(app)/orders/[id]/missing-actions";
 import { Money, Page, Panel, Stamp, TONE_FROM_V1, type Tone } from "@/components/v2/ui";
 import { Reveal, WaybillCode } from "@/components/v2/motion";
+import { auditLabel, fmtMoney } from "@/components/v2/format";
 import { Journey, PersonChip, RouteTimeline, stepOf, type RouteEvent } from "@/components/v2/shipment";
 
 export const metadata = { title: "Shipment (preview)" };
@@ -52,7 +53,7 @@ function BatchLink({ batch }: { batch: { id: string; code: string; type: keyof t
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={cn("min-w-0", wide && "sm:col-span-2")}>
-      <dt className="wb-eyebrow">{label}</dt>
+      <dt className="text-meta text-subtle">{label}</dt>
       <dd className="mt-1 text-body">{children ?? <span className="text-subtle">—</span>}</dd>
     </div>
   );
@@ -93,17 +94,18 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
     { key: "picked", label: "Picked up", at: order.pickedUpAt, note: current === 1 && holder ? `With ${holder}` : undefined },
     { key: "warehouse", label: "At warehouse", at: order.receivedAt, note: current === 2 && order.assignedBatch ? <>Assigned to <span className="wb-code">{order.assignedBatch.code}</span></> : undefined },
     { key: "out", label: "Out for delivery", at: order.dispatchedAt, note: current === 3 ? (order.driver ? `With ${order.driver.name}${order.attemptCount ? ` · ${order.attemptCount} attempt${order.attemptCount === 1 ? "" : "s"}` : ""}` : undefined) : undefined },
-    { key: "delivered", label: "Delivered", at: order.deliveredAt, note: delivered && order.codCollected ? <>Collected {formatMoney(order.codCollected.toString(), order.currency)}</> : undefined },
+    { key: "delivered", label: "Delivered", at: order.deliveredAt, note: delivered && order.codCollected ? <>Collected {fmtMoney(order.codCollected, order.currency)}</> : undefined },
   ];
   if (cancelled) stops[current] = { ...stops[current]!, note: <>Cancelled{order.cancelledAt ? ` ${formatDate(order.cancelledAt)}` : ""} · {RETURN_STAGE[order.returnStage].label}</> };
   if (exception) stops[current] = { ...stops[current]!, note: <>{order.custody === "LOST" ? "Declared lost" : "Missing"}{holder ? ` · last with ${holder}` : ""}</> };
 
   const lifecycle = ORDER_STATUS[order.status];
+  // The header stamp states the lifecycle and "Where it is now" states custody, so the strip
+  // only adds what is not said elsewhere: the return stage, merchant finance and COD.
   const states = [
-    { label: "Lifecycle", meta: lifecycle, extra: cancelled ? RETURN_STAGE[order.returnStage] : null },
-    { label: "Custody", meta: CUSTODY[order.custody], extra: null },
-    { label: "Merchant finance", meta: MERCHANT_FIN[order.merchantFinStatus], extra: null },
-    { label: "COD", meta: COD_STATUS[order.codStatus], extra: null },
+    ...(cancelled ? [{ label: "Return", meta: RETURN_STAGE[order.returnStage] }] : []),
+    { label: "Merchant finance", meta: MERCHANT_FIN[order.merchantFinStatus] },
+    { label: "COD", meta: COD_STATUS[order.codStatus] },
   ];
 
   const latest = order.custodyEvents[0];
@@ -117,7 +119,8 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
     detail: <>{e.batch && e.reason.includes(e.batch.code) ? e.reason.replace(` · ${e.batch.code}`, "") : e.reason}{e.batch && <> · <BatchLink batch={e.batch} /></>}</>,
     actor: e.actor.name,
   }));
-  const timeline: RouteEvent[] = order.events.map((e) => ({
+  // Custody moves are listed under Custody; the side history keeps everything else.
+  const timeline: RouteEvent[] = order.events.filter((e) => e.dimension !== "custody").map((e) => ({
     id: e.id,
     at: e.createdAt,
     actor: e.actor?.name,
@@ -134,7 +137,7 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
       <>
         {a.driver.name}
         {a.recordedBy.name !== a.driver.name ? ` (recorded by ${a.recordedBy.name})` : ""}
-        {a.outcome === "DELIVERED" && a.codCollected ? ` · collected ${formatMoney(a.codCollected.toString(), a.currency)}` : ""}
+        {a.outcome === "DELIVERED" && a.codCollected ? ` · collected ${fmtMoney(a.codCollected, a.currency)}` : ""}
         {a.postponedUntil ? ` · new date ${formatDate(a.postponedUntil)}` : ""}
         {a.note ? ` · ${a.note}` : ""}
       </>
@@ -155,10 +158,10 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
               <Stamp tone={TONE_FROM_V1[lifecycle.tone]} icon={lifecycle.icon} animate>{lifecycle.label}</Stamp>
               {order.isDemo && <DemoDataBadge />}
             </div>
-            <h1 className="mt-3 text-h2 font-semibold tracking-[-0.025em]">{order.customerName}</h1>
+            <h1 className="wb-fig mt-3 text-h2 font-semibold">{order.customerName}</h1>
             <p className="mt-1 text-body text-muted">
               {order.zone.name} · {order.zone.region} · for <Link href={`/merchants/${order.merchant.id}`} className="font-medium text-fg hover:text-primary">{order.merchant.name}</Link>
-              <span className="text-subtle"> · barcode <span className="wb-code text-muted">{order.barcode}</span> · registered {formatDateTime(order.createdAt)} by {order.createdBy.name}</span>
+              <span className="text-subtle"> · barcode <span className="wb-code whitespace-nowrap text-muted">{order.barcode}</span> · registered {formatDateTime(order.createdAt)} by {order.createdBy.name}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +191,7 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
           )}
           {order.codDiscrepancy && (
             <Alert tone="bad" icon={CircleAlert}>
-              COD difference: expected {formatMoney(order.codAmount.toString(), order.currency)}, driver collected {order.codCollected ? formatMoney(order.codCollected.toString(), order.currency) : "—"}. Needs review (how it is settled with the merchant is open question #9).
+              COD difference: expected {fmtMoney(order.codAmount, order.currency)}, driver collected {order.codCollected ? fmtMoney(order.codCollected, order.currency) : "—"}. Needs review (how it is settled with the merchant is open question #9).
             </Alert>
           )}
           {order.assignedBatch && (
@@ -204,17 +207,14 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
         <section className="wb-card wb-raised overflow-hidden" aria-label="Journey">
           <div className="flex flex-col gap-4 border-b border-border px-4 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <div className="wb-eyebrow mb-1">Where it is now</div>
-              <div className={cn("text-lead font-semibold tracking-[-0.015em]", exception && "text-danger-fg")}>{where}</div>
+              <div className="mb-0.5 text-meta text-subtle">Where it is now</div>
+              <div className={cn("text-lead font-semibold", exception && "text-danger-fg")}>{where}</div>
             </div>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+            <dl className="flex flex-wrap gap-x-8 gap-y-3">
               {states.map((s) => (
                 <div key={s.label} className="min-w-0">
-                  <dt className="wb-eyebrow mb-1.5">{s.label}</dt>
-                  <dd className="flex flex-wrap gap-1.5">
-                    <Stamp tone={TONE_FROM_V1[s.meta.tone]} icon={s.meta.icon}>{s.meta.label}</Stamp>
-                    {s.extra && <Stamp tone={TONE_FROM_V1[s.extra.tone]} icon={s.extra.icon}>{s.extra.label}</Stamp>}
-                  </dd>
+                  <dt className="mb-1 text-meta text-subtle">{s.label}</dt>
+                  <dd><Stamp tone={TONE_FROM_V1[s.meta.tone]} icon={s.meta.icon}>{s.meta.label}</Stamp></dd>
                 </div>
               ))}
             </dl>
@@ -227,7 +227,7 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
 
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3 [&>*]:min-w-0">
         <Reveal index={3} className="space-y-5 xl:col-span-2">
-          <Panel eyebrow="Recipient" title="Delivery details">
+          <Panel title="Delivery details">
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <Field label="Recipient"><span className="text-ui font-medium">{order.customerName}</span></Field>
               <Field label="Phone">
@@ -245,59 +245,58 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
             </dl>
           </Panel>
 
-          <Panel eyebrow="Money" title="Amounts" description="Snapshotted at registration. After collection, changes need a reason and are audited; after an advance, a financial adjustment.">
+          <Panel title="Amounts" description="Fixed at registration. After collection a change needs a reason and is audited; after an advance, a financial adjustment.">
             <div className="grid gap-px overflow-hidden rounded-[var(--r-md)] border border-border bg-border sm:grid-cols-3">
               <div className="bg-surface px-4 py-3.5">
-                <div className="wb-eyebrow">COD to collect</div>
+                <div className="text-meta text-subtle">COD to collect</div>
                 <div className="mt-2"><Money amount={order.codAmount} currency={order.currency} size="lg" /></div>
-                {order.codCollected && <div className="mt-1 text-meta text-muted">Collected {formatMoney(order.codCollected.toString(), order.currency)}</div>}
+                {order.codCollected && <div className="mt-1 text-meta text-muted">Collected {fmtMoney(order.codCollected, order.currency)}</div>}
               </div>
               <div className="bg-surface px-4 py-3.5">
-                <div className="wb-eyebrow">Delivery fee</div>
+                <div className="text-meta text-subtle">Delivery fee</div>
                 <div className="mt-2"><Money amount={order.deliveryFee} currency={order.currency} size="lg" /></div>
                 <div className="mt-1 text-meta text-subtle">{FEE_SOURCE[order.feeSource] ?? order.feeSource}</div>
               </div>
               <div className="bg-surface-2 px-4 py-3.5">
-                <div className="wb-eyebrow">COD − fee</div>
+                <div className="text-meta text-subtle">COD minus fee</div>
                 <div className="mt-2 text-muted"><Money amount={net.toString()} currency={order.currency} size="lg" className="text-muted" /></div>
-                <div className="mt-1 text-meta text-subtle">Indicative — the advance is calculated in Accounting</div>
+                <div className="mt-1 text-meta text-subtle">Indicative: the advance is calculated in Accounting</div>
               </div>
             </div>
           </Panel>
 
-          <Panel eyebrow="Custody" title="Who has it" description="Where the package physically is. Changed only by recorded scans.">
-            <dl className="grid gap-px overflow-hidden rounded-[var(--r-md)] border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
+          <Panel title="Custody" description="Who physically has the package. Changed only by recorded scans.">
+            <dl className="grid gap-px overflow-hidden rounded-[var(--r-md)] border border-border bg-border sm:grid-cols-[1fr_1fr_1.6fr]">
               {[
-                { k: "Location", v: <Stamp tone={TONE_FROM_V1[CUSTODY[order.custody].tone]} icon={CUSTODY[order.custody].icon}>{CUSTODY[order.custody].label}</Stamp> },
                 { k: "Custodian", v: holder ?? (order.custody === "AT_WAREHOUSE" ? "Warehouse" : order.custody === "AT_MERCHANT" ? "Merchant" : "—") },
                 { k: "Previous", v: latest?.fromCustody ? `${latest.fromHolder?.name ?? CUSTODY[latest.fromCustody].label}` : "—" },
                 {
                   k: "Last scan",
                   v: lastScan ? (
                     <span className="flex flex-col">
-                      <span>{formatRelative(lastScan.createdAt)} · {lastScan.user.name}</span>
+                      <span>{formatRelative(lastScan.createdAt)} <span className="text-muted">· {lastScan.user.name}</span></span>
                       <span className="text-meta text-muted">{SCAN_RESULT_META[lastScan.result].label}{lastScan.batch ? <> · <BatchLink batch={lastScan.batch} /></> : null}</span>
                     </span>
                   ) : "Never scanned",
                 },
               ].map((x) => (
                 <div key={x.k} className="bg-surface px-4 py-3">
-                  <dt className="wb-eyebrow">{x.k}</dt>
-                  <dd className="mt-1.5 text-body">{x.v}</dd>
+                  <dt className="text-meta text-subtle">{x.k}</dt>
+                  <dd className="mt-1 text-body">{x.v}</dd>
                 </div>
               ))}
             </dl>
-            <h3 className="wb-eyebrow mb-3 mt-6">Custody history · newest first</h3>
+            <h3 className="mb-3 mt-5 text-meta font-medium text-muted">History, newest first</h3>
             <RouteTimeline events={custodyEvents} empty="No custody records." />
           </Panel>
 
           {attempts.length > 0 && (
-            <Panel eyebrow="Delivery" title="Attempts" description="What drivers recorded, newest first">
+            <Panel title="Delivery attempts" description="What drivers recorded, newest first">
               <RouteTimeline events={attempts} />
             </Panel>
           )}
 
-          <Panel eyebrow="Scans" title="Scan history" description="All scans of this package, including duplicates and rejected scans" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
+          <Panel title="Scans" description="Every scan of this package, including duplicates and rejected scans" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
             {order.scanEvents.length ? (
               <ul className="divide-y divide-border">
                 {order.scanEvents.map((s) => (
@@ -313,11 +312,11 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-center text-meta text-subtle">Not scanned yet.</p>
+              <p className="px-5 py-6 text-center text-meta text-subtle">Not scanned yet</p>
             )}
           </Panel>
 
-          <Panel eyebrow="Handovers" title="Batches" description="Pickup, receipt, dispatch and return batches this package has been part of" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
+          <Panel title="Batches" description="Pickup, receipt, dispatch and return batches this package was part of" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
             {order.batchItems.length ? (
               <ul className="divide-y divide-border">
                 {order.batchItems.map((bi) => (
@@ -331,13 +330,13 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-center text-meta text-subtle">Not part of any pickup, receipt or dispatch batch yet.</p>
+              <p className="px-5 py-6 text-center text-meta text-subtle">Not part of any batch yet</p>
             )}
           </Panel>
         </Reveal>
 
         <Reveal index={4} className="space-y-5">
-          <Panel eyebrow="People" title="Responsible">
+          <Panel title="People">
             <ul className="space-y-3.5">
               <li className="flex items-center gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-surface-3 text-muted"><Store className="size-4" aria-hidden /></span>
@@ -357,26 +356,26 @@ export default async function PreviewOrderDetail({ params }: { params: Promise<{
             </ul>
           </Panel>
 
-          <Panel eyebrow="Timeline" title="History" description="Append-only record of this order">
-            <RouteTimeline events={timeline} />
+          <Panel title="Order history" description="Changes other than custody moves. Append-only.">
+            <RouteTimeline events={timeline} empty="No other changes" />
           </Panel>
 
           {auditTrail && (
-            <Panel eyebrow="Audit" title="Privileged actions" description="Internal record" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
+            <Panel title="Audit log" description="Privileged actions on this order" bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1">
               {auditTrail.length ? (
                 <ul className="divide-y divide-border">
                   {auditTrail.map((a) => (
                     <li key={a.id} className="px-4 py-2.5 text-meta sm:px-5">
                       <div className="flex justify-between gap-2">
-                        <span className="wb-code">{a.action}</span>
+                        <span className="text-body font-medium">{auditLabel(a.action)}</span>
                         <span className="wb-num text-subtle">{formatDateTime(a.createdAt)}</span>
                       </div>
-                      <div className="text-muted">{a.actor?.name ?? "System"}{auditSummary(a.after)}</div>
+                      <div className="text-muted">{a.actor?.name ?? "System"}{auditSummary(a.after)} <span className="wb-code text-cap text-subtle">· {a.action}</span></div>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="px-5 py-6 text-center text-meta text-subtle">No audited actions.</p>
+                <p className="px-5 py-6 text-center text-meta text-subtle">No audited actions</p>
               )}
             </Panel>
           )}

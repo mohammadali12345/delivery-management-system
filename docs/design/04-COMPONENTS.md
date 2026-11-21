@@ -20,10 +20,10 @@ Code: `src/components/v2/`. Server-safe unless marked *client*. All components r
 ## Numbers and money
 | Component | Behaviour |
 |---|---|
-| `MetricTile` | eyebrow label, h1 number (counts up once — `Num`), optional sparkline, delta + hint. `href` makes it interactive (hover lift). |
-| `Delta` | chip: ↑/↓ + % in good/bad tone (direction-aware via `goodWhenUp`), "vs previous". Shows "No earlier period to compare" instead of a fake 0 %. |
+| `StatStrip` | figures in one card split by hairlines: sentence-case label, h2/h1 figure (`Num` counts up once), delta + note; optional sparkline only when the series has data; `tone` warn/bad colours the figure; `href` makes a cell a link. Replaces `MetricTile`. |
+| `Delta` | ↑/↓ + signed % in good/bad text (direction-aware via `goodWhenUp`) + "vs previous 30 days" (wraps as a unit). Shows "No earlier period to compare" instead of a fake 0 %. |
 | `Num` *(client)* | tabular count-up 700 ms, once per id per tab; static under reduced motion. |
-| `Money` | `[USD] 42.00` — mono currency chip + tabular amount; negative in critical ink. Formatting comes from `formatMoney` (no calculation). Sizes sm / md / lg. |
+| `Money` | `USD 42.00` — mono currency code + tabular amount; negative in critical ink. Sizes sm / md / lg. Text-only contexts use `fmtMoney()`; lists use `usdFirst()` (`format.ts`). Formatting comes from `formatMoney` (no calculation). |
 
 ## State
 | Component | Behaviour |
@@ -45,10 +45,16 @@ Code: `src/components/v2/`. Server-safe unless marked *client*. All components r
 |---|---|
 | `LinkTabs variant="underline"` | URL-driven tabs with live counts; the ink underline slides between tabs (spring). `alert` makes a non-zero count red. Horizontal scroll on narrow screens. |
 | `LinkTabs variant="pill"` | segmented control; the lit pill slides between options. Used for period and grouping. |
-| `Reveal` | first-load fade-up, staggered by index (max 6). |
+| `Reveal` | plain section wrapper (kept for call sites); the page has one entrance, in `template.tsx`. |
+
+## Loading, empty, error
+`Skeleton`, `PanelSkeleton`, `StatsSkeleton`, `TitleSkeleton`, `TableSkeleton` (ui.tsx) build each screen's `loading.tsx` in its own shape; `Empty` for empty states; `preview/error.tsx` for failures (retry + way back to the current design).
+
+## Warehouse — `start-receipt.tsx` *(client)*
+`StartReceiptV2`: same server action and rules as `StartReceipt`; full-width batch rows grouped by pickup employee (code never truncated, singular/plural counts), Select all / Clear, sticky bar with the selection total and the two actions.
 
 ## Charts — `charts.tsx` *(client, Recharts)*
-`VolumeChart` (area received + line delivered), `PerformanceChart` (stacked delivered / failed bars, success rate in tooltip), `CodChart` (one currency at a time, USD/LBP toggle), `Spark`, `Legend`. Mono axis labels, lit tooltip (`--shadow-lg`), legends with totals.
+`VolumeChart` (main chart: delivered in petrol with a soft area, received as a neutral dashed reference), `PerformanceChart` (stacked delivered / failed bars, success rate in tooltip), `CodChart` (one currency at a time, USD/LBP toggle), `Spark`, `Legend`. Mono axis labels, lit tooltip (`--shadow-lg`), legends with totals.
 
 ## Reused existing components (re-skinned by tokens, behaviour unchanged)
 `DataTable` (+ `.wb-table` skin: uppercase eyebrow headers, 44 px rows, petrol-tinted hover), `SearchInput`, `FilterSelect`, `ColumnToggle`, `SelectionProvider` / `BulkBar` / `OrderBulkActions`, `Header`, `Button`, order actions (`OrderActions`, `CancelActions`, `CorrectDeliveryAction`, `MissingActions`), `WhatsAppButton`, `StartReceipt`, scan queue (`useScanQueue`).
@@ -68,8 +74,8 @@ Code: `src/components/v2/`. Server-safe unless marked *client*. All components r
 ## Motion — what animates (and nothing else)
 1. Navigation station + active card (spring).
 2. Tab underline and segmented pill (spring).
-3. Page transition (220 ms fade-up).
-4. First-load section reveal (≤ 6, 40 ms stagger) and route draw-in (320 ms).
+3. One page entrance (180 ms fade, 4 px rise).
+4. Route draw-in (320 ms).
 5. Headline numbers count up once per session.
 6. Stamp-in on the lifecycle state (140 ms).
 7. Hover / press feedback (80–140 ms).

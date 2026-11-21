@@ -78,7 +78,7 @@ export function PersonChip({ name, role, size = "sm" }: { name: string | null | 
   if (!name) return <span className="text-subtle">—</span>;
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className={cn("grid shrink-0 place-items-center rounded-full border border-border bg-surface-3 font-semibold text-muted", size === "md" ? "size-8 text-meta" : "size-6 text-[10px]")}>{initials(name)}</span>
+      <span className={cn("grid shrink-0 place-items-center rounded-full border border-border bg-surface-3 font-medium text-muted", size === "md" ? "size-8 text-meta" : "size-6 text-cap")}>{initials(name)}</span>
       <span className="min-w-0">
         <span className="block truncate">{name}</span>
         {role && <span className="block truncate text-cap text-subtle">{role}</span>}
@@ -114,7 +114,7 @@ export function Journey({ stops, current, state }: { stops: JourneyStop[]; curre
             )}
             <span className={cn("relative z-[1] mt-0.5 block size-4 shrink-0 rounded-full ring-4 lg:mt-0", dot)} aria-hidden />
             <div className="min-w-0 lg:mt-3">
-              <div className={cn("text-body font-semibold", !done && !here && "text-subtle")}>{s.label}</div>
+              <div className={cn("text-body font-medium", !done && !here && "text-subtle")}>{s.label}</div>
               <div className="wb-num mt-0.5 text-meta text-muted">
                 {s.at ? <time dateTime={s.at.toISOString()} title={formatDateTime(s.at)}>{formatDateTime(s.at)}</time> : <span className="text-subtle">{here ? "In progress" : "Not yet"}</span>}
               </div>
