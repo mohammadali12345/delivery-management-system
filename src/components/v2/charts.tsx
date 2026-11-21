@@ -19,19 +19,19 @@ const fmtBucket = (d: string, g: Grain, long = false) => {
   const s = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return g === "week" ? (long ? `Week of ${s}` : s) : long ? date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : s;
 };
-const tick = { fill: "var(--chart-axis)", fontSize: 11 };
+const tick = { fill: "var(--chart-axis)", fontSize: 11, fontFamily: "var(--font-plex-mono), ui-monospace, monospace" };
 const compact = (n: number) => (Math.abs(n) >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : n.toLocaleString());
 
 type TipRow = { label: string; value: string; color: string };
 function TipBox({ title, rows, foot }: { title: string; rows: TipRow[]; foot?: string }) {
   return (
-    <div className="min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-[12px] shadow-md">
-      <div className="mb-1.5 font-medium text-fg">{title}</div>
+    <div className="min-w-[188px] rounded-[var(--r-md)] border border-border bg-surface px-3 py-2.5 text-meta shadow-[var(--highlight),var(--shadow-lg)]">
+      <div className="mb-1.5 font-semibold text-fg">{title}</div>
       {rows.map((r) => (
         <div key={r.label} className="flex items-center gap-2 py-px text-muted">
           <span className="size-2 rounded-[2px]" style={{ background: r.color }} />
           <span>{r.label}</span>
-          <span className="tabular ms-auto ps-4 font-medium text-fg">{r.value}</span>
+          <span className="wb-num ms-auto ps-4 font-semibold text-fg">{r.value}</span>
         </div>
       ))}
       {foot && <div className="mt-1.5 border-t border-border pt-1.5 text-subtle">{foot}</div>}
@@ -41,12 +41,12 @@ function TipBox({ title, rows, foot }: { title: string; rows: TipRow[]; foot?: s
 
 export function Legend({ items }: { items: { label: string; color: string; value?: string; line?: boolean }[] }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-meta">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5 text-muted">
           <span className={cn(i.line ? "h-[2px] w-3 rounded-full" : "size-2.5 rounded-[3px]")} style={{ background: i.color }} aria-hidden />
           {i.label}
-          {i.value !== undefined && <span className="tabular font-medium text-fg">{i.value}</span>}
+          {i.value !== undefined && <span className="wb-num font-semibold text-fg">{i.value}</span>}
         </li>
       ))}
     </ul>
@@ -67,7 +67,7 @@ export function VolumeChart({ data, grain }: { data: { bucket: string; received:
             <ComposedChart data={data} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
               <defs>
                 <linearGradient id="v2-received" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.14} />
+                  <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.18} />
                   <stop offset="100%" stopColor="var(--series-1)" stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -147,12 +147,12 @@ export function CodChart({ data, grain, totals }: { data: { bucket: string; USD:
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="tabular text-[22px] font-semibold tracking-[-0.02em]">{formatMoney(t?.amount ?? "0", cur)}</div>
-          <div className="text-[12px] text-muted">{t ? `${t.count.toLocaleString()} deliveries` : "No deliveries"} in {cur}</div>
+          <div className="wb-num text-h2 font-semibold tracking-[-0.025em]">{formatMoney(t?.amount ?? "0", cur)}</div>
+          <div className="text-meta text-muted">{t ? `${t.count.toLocaleString()} deliveries` : "No deliveries"} in {cur}</div>
         </div>
-        <div className="inline-flex rounded-md border border-border bg-surface-2 p-0.5" role="tablist" aria-label="Currency">
+        <div className="inline-flex rounded-[var(--r-md)] border border-border bg-surface-3/70 p-[3px]" role="tablist" aria-label="Currency">
           {(["USD", "LBP"] as const).map((c) => (
-            <button key={c} type="button" role="tab" aria-selected={cur === c} onClick={() => setCur(c)} className={cn("h-7 rounded px-3 text-[12px] font-medium transition-colors", cur === c ? "bg-surface text-fg shadow-xs" : "text-muted hover:text-fg")}>
+            <button key={c} type="button" role="tab" aria-selected={cur === c} onClick={() => setCur(c)} className={cn("wb-code h-7 rounded-[var(--r-sm)] px-3 text-meta font-medium transition-colors", cur === c ? "bg-surface text-fg shadow-[var(--highlight),var(--shadow-sm)]" : "text-muted hover:text-fg")}>
               {c}
             </button>
           ))}

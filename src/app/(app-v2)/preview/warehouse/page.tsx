@@ -8,7 +8,7 @@ import { AWAITING_DISPATCH, inventorySummary } from "@/server/modules/warehouse/
 import { addDays, formatDateTime, formatRelative } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { StartReceipt } from "@/app/(app)/warehouse/receive/start-receipt";
-import { MetricTile, PageTitle, Panel } from "@/components/v2/ui";
+import { MetricTile, Page, PageTitle, Panel } from "@/components/v2/ui";
 
 export const metadata = { title: "Warehouse (preview)" };
 
@@ -29,7 +29,7 @@ export default async function PreviewWarehouse() {
   const inv = (view?: string) => `/warehouse/inventory${view ? `?view=${view}` : ""}`;
 
   return (
-    <div className="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <Page>
       <PageTitle
         title="Warehouse"
         subtitle="Inventory counted from physical custody: a package is here only after a receipt or check-in scan."
@@ -42,12 +42,12 @@ export default async function PreviewWarehouse() {
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <MetricTile label="Inbound" value={summary.inbound} hint={`${incoming.length} batch${incoming.length === 1 ? "" : "es"} to receive`} />
-        <MetricTile label="In warehouse" value={summary.inWarehouse} hint={`${summary.receivedToday} received today`} href={inv()} />
-        <MetricTile label="Awaiting dispatch" value={summary.awaiting} href={inv("awaiting")} />
-        <MetricTile label="Returns held" value={summary.returnsHeld} href={inv("returns")} />
-        <MetricTile label="Older than 3 days" value={<span className={stale ? "text-warning-fg" : undefined}>{stale}</span>} href="/warehouse/inventory?view=awaiting&age=3" />
-        <MetricTile label="Missing" value={<span className={summary.missing ? "text-danger-fg" : undefined}>{summary.missing}</span>} href={inv("missing")} />
+        <MetricTile id="w-inbound" label="Inbound" value={summary.inbound} hint={`${incoming.length} batch${incoming.length === 1 ? "" : "es"} to receive`} />
+        <MetricTile id="w-in" label="In warehouse" value={summary.inWarehouse} hint={`${summary.receivedToday} received today`} href={inv()} />
+        <MetricTile id="w-await" label="Awaiting dispatch" value={summary.awaiting} href={inv("awaiting")} />
+        <MetricTile id="w-ret" label="Returns held" value={summary.returnsHeld} href={inv("returns")} />
+        <MetricTile id="w-old" label="Older than 3 days" display={<span className={stale ? "text-warning-fg" : undefined}>{stale}</span>} href="/warehouse/inventory?view=awaiting&age=3" />
+        <MetricTile id="w-miss" label="Missing" display={<span className={summary.missing ? "text-danger-fg" : undefined}>{summary.missing}</span>} href={inv("missing")} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -59,7 +59,7 @@ export default async function PreviewWarehouse() {
                   const pct = b.expected ? Math.round((b.scanned / b.expected) * 100) : 0;
                   return (
                     <li key={b.id}>
-                      <Link href={`/preview/warehouse/receive/${b.id}`} className="block rounded-lg border border-border p-3.5 transition-colors hover:border-border-strong hover:bg-surface-2">
+                      <Link href={`/preview/warehouse/receive/${b.id}`} className="wb-card wb-interactive block p-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[13px] font-semibold">{b.code}</span>
                           <span className="text-[11.5px] text-subtle">{formatRelative(b.openedAt)}</span>
@@ -137,6 +137,6 @@ export default async function PreviewWarehouse() {
           )}
         </Panel>
       </div>
-    </div>
+    </Page>
   );
 }

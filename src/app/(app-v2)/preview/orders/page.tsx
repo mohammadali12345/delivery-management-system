@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CircleAlert, FileUp, Hand, PackageSearch, Plus } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
+import { formatMoney } from "@/domain/money";
 import { hasPermission } from "@/domain/permissions";
 import { tryNormalizePhone } from "@/domain/phone";
 import { requirePermission } from "@/server/auth/guard";
@@ -8,21 +9,20 @@ import { db } from "@/server/db";
 import { listOrders, type OrderRow } from "@/server/modules/orders/queries";
 import { formatDate, formatRelative, sp, type SearchParams } from "@/lib/utils";
 import { parsePage } from "@/lib/url";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/app/page";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { ClearFilters, ColumnToggle, FilterSelect, SearchInput, SelectionProvider, BulkBar } from "@/components/app/table-client";
-import { CurrencyDisplay } from "@/components/app/currency";
 import { OrderBulkActions } from "@/app/(app)/orders/bulk-actions";
-import { PageTitle } from "@/components/v2/ui";
+import { Money, Page, PageTitle } from "@/components/v2/ui";
+import { LinkTabs, Reveal } from "@/components/v2/motion";
 import { PersonChip, StageTrack } from "@/components/v2/shipment";
 
-export const metadata = { title: "Orders (preview)" };
+export const metadata = { title: "Shipments (preview)" };
 const PAGE_SIZE = 25;
 
 /** Saved views: each package belongs to the view of where it physically is. */
-const VIEWS: { key: string; label: string; where: Prisma.OrderWhereInput }[] = [
+const VIEWS: { key: string; label: string; where: Prisma.OrderWhereInput; alert?: boolean }[] = [
   { key: "all", label: "All", where: {} },
   { key: "pending", label: "Pending pickup", where: { status: { in: ["REGISTERED", "PENDING_VALIDATION"] } } },
   { key: "transit", label: "In transit", where: { custody: "WITH_PICKUP_AGENT" } },
@@ -30,8 +30,10 @@ const VIEWS: { key: string; label: string; where: Prisma.OrderWhereInput }[] = [
   { key: "out", label: "Out for delivery", where: { custody: "WITH_DRIVER", status: { not: "CANCELLED" } } },
   { key: "delivered", label: "Delivered", where: { status: "DELIVERED" } },
   { key: "returns", label: "Returns", where: { status: "CANCELLED" } },
-  { key: "exceptions", label: "Needs attention", where: { OR: [{ custody: { in: ["MISSING", "LOST"] } }, { codDiscrepancy: true }, { cancelRequestedAt: { not: null } }] } },
+  { key: "exceptions", label: "Needs attention", alert: true, where: { OR: [{ custody: { in: ["MISSING", "LOST"] } }, { codDiscrepancy: true }, { cancelRequestedAt: { not: null } }] } },
 ];
+
+const detail = (o: { id: string }) => `/preview/orders/${o.id}`;
 
 const columns: Column<OrderRow>[] = [
   {
@@ -42,11 +44,11 @@ const columns: Column<OrderRow>[] = [
     cell: (o) => (
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <Link href={`/orders/${o.id}`} className="font-mono text-[12.5px] font-semibold tracking-[-0.01em] hover:text-primary">{o.trackingCode}</Link>
+          <Link href={detail(o)} className="wb-code text-body font-semibold hover:text-primary">{o.trackingCode}</Link>
           {o.codDiscrepancy && <CircleAlert className="size-3.5 text-danger" aria-label="COD collected differs" />}
           {o.cancelRequestedAt && <Hand className="size-3.5 text-warning" aria-label="Cancellation requested" />}
         </div>
-        <div className="mt-0.5 inline-flex rounded border border-border bg-surface-2 px-1 font-mono text-[11px] leading-[16px] text-muted">{o.barcode}</div>
+        <div className="wb-code mt-0.5 text-cap text-subtle">{o.barcode}</div>
       </div>
     ),
   },
@@ -56,19 +58,19 @@ const columns: Column<OrderRow>[] = [
     sortKey: "customer",
     mobile: "subtitle",
     cell: (o) => (
-      <div className="min-w-0 max-w-[230px]">
+      <div className="min-w-0 max-w-[240px]">
         <div className="truncate font-medium">{o.customerName}</div>
-        <div className="truncate text-[12px] text-muted">
+        <div className="truncate text-meta text-muted">
           {o.zone.name}
-          <span className="text-subtle"> · {tryNormalizePhone(o.phone)?.display ?? o.phone}</span>
+          <span className="wb-num text-subtle"> · {tryNormalizePhone(o.phone)?.display ?? o.phone}</span>
         </div>
       </div>
     ),
   },
-  { key: "merchant", header: "Merchant", hideable: true, mobile: "meta", cell: (o) => <span className="block max-w-[160px] truncate">{o.merchant.name}</span> },
+  { key: "merchant", header: "Merchant", hideable: true, mobile: "meta", cell: (o) => <span className="block max-w-[170px] truncate text-muted">{o.merchant.name}</span> },
   {
     key: "progress",
-    header: "Progress",
+    header: "Route",
     sortKey: "status",
     mobile: "badge",
     cell: (o) => <StageTrack status={o.status} custody={o.custody} returnStage={o.returnStage} attempts={o.attemptCount} />,
@@ -88,8 +90,8 @@ const columns: Column<OrderRow>[] = [
     mobile: "meta",
     cell: (o) => (
       <div className="text-end">
-        <CurrencyDisplay amount={o.codAmount} currency={o.currency} className="font-semibold" />
-        <div className="text-[11px] text-subtle">fee <CurrencyDisplay amount={o.deliveryFee} currency={o.currency} /></div>
+        <Money amount={o.codAmount} currency={o.currency} size="sm" />
+        <div className="wb-num text-cap text-subtle">fee {formatMoney(o.deliveryFee.toString(), o.currency)}</div>
       </div>
     ),
   },
@@ -101,8 +103,8 @@ const columns: Column<OrderRow>[] = [
     mobile: "meta",
     cell: (o) => (
       <div className="whitespace-nowrap">
-        <div>{formatDate(o.createdAt)}</div>
-        <div className="text-[11px] text-subtle">{formatRelative(o.createdAt)}</div>
+        <div className="wb-num">{formatDate(o.createdAt)}</div>
+        <div className="text-cap text-subtle">{formatRelative(o.createdAt)}</div>
       </div>
     ),
   },
@@ -142,8 +144,9 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <Page>
       <PageTitle
+        eyebrow="Operations"
         title="Shipments"
         subtitle="Find any package by tracking code, barcode, recipient or phone. Views follow where the package physically is."
         actions={
@@ -156,27 +159,15 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
         }
       />
 
-      <nav aria-label="Views" className="-mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-border px-1 scrollbar-thin">
-        {VIEWS.map((v, i) => {
-          const active = v.key === view.key;
-          return (
-            <Link
-              key={v.key}
-              href={viewHref(v.key)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative -mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium transition-colors",
-                active ? "border-[var(--text)] text-fg" : "border-transparent text-muted hover:text-fg",
-              )}
-            >
-              {v.label}
-              <span className={cn("tabular rounded-full px-1.5 text-[11px]", v.key === "exceptions" && counts[i]! > 0 ? "bg-danger-soft text-danger-fg" : "bg-surface-3 text-muted")}>{counts[i]!.toLocaleString()}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Reveal index={0} className="mb-4 border-b border-border">
+        <LinkTabs
+          id="views"
+          label="Views"
+          items={VIEWS.map((v, i) => ({ href: viewHref(v.key), label: v.label, active: v.key === view.key, count: counts[i]!, alert: v.alert }))}
+        />
+      </Reveal>
 
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
+      <Reveal index={1} className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
         <SearchInput placeholder="Tracking code, barcode, recipient or phone…" />
         <div className="flex flex-wrap items-center gap-2">
           <FilterSelect param="merchant" label="Merchant" options={merchants.map((m) => ({ value: m.id, label: m.name }))} />
@@ -184,29 +175,32 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
           <FilterSelect param="currency" label="Currency" options={[{ value: "USD", label: "USD" }, { value: "LBP", label: "LBP" }]} />
           <ClearFilters params={["q", "merchant", "zone", "currency"]} />
         </div>
-        <div className="lg:ms-auto">
+        <div className="flex items-center gap-3 lg:ms-auto">
+          <span className="wb-num hidden text-meta text-subtle xl:inline">{total.toLocaleString()} in “{view.label}”</span>
           <ColumnToggle columns={columns.filter((c) => c.hideable).map((c) => ({ key: c.key, label: String(c.header) }))} />
         </div>
-      </div>
+      </Reveal>
 
-      <SelectionProvider>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          rowKey={(o) => o.id}
-          rowHref={(o) => `/orders/${o.id}`}
-          basePath="/preview/orders"
-          searchParams={params}
-          total={total}
-          page={page}
-          pageSize={PAGE_SIZE}
-          selectable
-          empty={<EmptyState icon={PackageSearch} title={filtered ? "No shipments match" : `Nothing in “${view.label}”`} description={filtered ? "Try another search or clear the filters." : undefined} />}
-        />
-        <BulkBar>
-          <OrderBulkActions canVoid={hasPermission(actor.role, "orders.edit")} />
-        </BulkBar>
-      </SelectionProvider>
-    </div>
+      <Reveal index={2} className="wb-table">
+        <SelectionProvider>
+          <DataTable
+            rows={rows}
+            columns={columns}
+            rowKey={(o) => o.id}
+            rowHref={detail}
+            basePath="/preview/orders"
+            searchParams={params}
+            total={total}
+            page={page}
+            pageSize={PAGE_SIZE}
+            selectable
+            empty={<EmptyState icon={PackageSearch} title={filtered ? "No shipments match" : `Nothing in “${view.label}”`} description={filtered ? "Try another search or clear the filters." : undefined} />}
+          />
+          <BulkBar>
+            <OrderBulkActions canVoid={hasPermission(actor.role, "orders.edit")} />
+          </BulkBar>
+        </SelectionProvider>
+      </Reveal>
+    </Page>
   );
 }

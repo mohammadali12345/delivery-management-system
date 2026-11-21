@@ -222,124 +222,177 @@
   }
 }
 
-/* ───────────── v2 "Manifest" design tokens (preview, scoped to .v2) ─────────────
-   Warm-neutral paper planes, near-black ink, one signal-blue accent, colour kept for
-   meaning. Chart series come from the validated data-viz palette (docs/DESIGN_SYSTEM.md §v2). */
+
+/* ═════════════ "Waybill" design system (preview, scoped to .v2) ═════════════
+   docs/design/03-TOKENS.md is the reference. Paper-and-ink planes, one petrol
+   accent, light falling from above. The class names consumed by shared components
+   (bg-surface, text-muted, bg-primary …) keep working: only values change here. */
+
+/* Type scale: 9 steps replace the 20 ad-hoc sizes. Names avoid Tailwind colour keys. */
+@theme {
+  --text-cap: 11px;      --text-cap--line-height: 16px;
+  --text-meta: 12px;     --text-meta--line-height: 18px;
+  --text-body: 13px;     --text-body--line-height: 20px;
+  --text-ui: 14px;       --text-ui--line-height: 20px;
+  --text-lead: 16px;     --text-lead--line-height: 24px;
+  --text-h3: 20px;       --text-h3--line-height: 26px;
+  --text-h2: 24px;       --text-h2--line-height: 30px;
+  --text-h1: 32px;       --text-h1--line-height: 36px;
+  --text-display: 44px;  --text-display--line-height: 46px;
+}
+
 .v2 {
-  --bg: #f5f5f2;
-  --surface: #ffffff;
-  --surface-2: #fafaf8;
-  --surface-3: #f0f0ec;
-  --border: #e6e5df;
-  --border-strong: #d4d3cb;
-  --text: #101215;
-  --text-muted: #5b5e66;
-  --text-subtle: #8a8d94;
+  /* Planes */
+  --bg: #f3f2ee;
+  --surface: #fffefb;
+  --surface-2: #f9f8f4;
+  --surface-3: #efeee8;
+  --border: #e4e2da;
+  --border-strong: #d2cfc4;
+  /* Ink */
+  --text: #15171a;
+  --text-muted: #4a4944;
+  --text-subtle: #6b6a64; /* 4.8:1 on paper: fixes the AA failure */
 
-  --primary: #2f5bea;
-  --primary-hover: #2148c9;
+  /* Accent: petrol */
+  --primary: #0b6e79;
+  --primary-hover: #095c65;
   --primary-fg: #ffffff;
-  --primary-soft: #edf2fe;
-  --primary-soft-fg: #1c3fa6;
-  --ring: rgb(47 91 234 / 0.3);
+  --primary-soft: #e2eff0;
+  --primary-soft-fg: #074f57;
+  --ring: rgb(11 110 121 / 0.28);
 
-  --success: #12805c;
-  --success-soft: #e7f4ee;
-  --success-fg: #0a6146;
-  --warning: #b4690e;
-  --warning-soft: #fbf3e4;
-  --warning-fg: #84500a;
-  --danger: #d03b3b;
-  --danger-soft: #fcecec;
-  --danger-fg: #a42727;
-  --info: #0e7490;
-  --info-soft: #e5f3f6;
-  --info-fg: #0b5a70;
-  --neutral-soft: #efefeb;
-  --neutral-fg: #4f525a;
+  /* Status (text-safe -fg variants; marks use --status-*) */
+  --success: #1d7a46;  --success-soft: #e5f1e9;  --success-fg: #17663a;
+  --warning: #b06a0a;  --warning-soft: #fbf0dc;  --warning-fg: #8a4f04;
+  --danger: #c0352b;   --danger-soft: #fbe9e7;   --danger-fg: #a12a21;
+  --info: #3a63a8;     --info-soft: #e8eef8;     --info-fg: #2b4f8c;
+  --neutral-soft: #eceae3; --neutral-fg: #4d4b45;
 
-  --shadow-xs: 0 1px 1px rgb(17 18 21 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(17 18 21 / 0.05), 0 0 0 1px rgb(17 18 21 / 0.02);
-  --shadow-md: 0 8px 24px -8px rgb(17 18 21 / 0.12), 0 2px 4px -2px rgb(17 18 21 / 0.05);
-  --shadow-lg: 0 24px 48px -12px rgb(17 18 21 / 0.2);
+  /* Light: contact shadow + wide ambient, warm-tinted; inner top highlight */
+  --shadow-color: 40 33 20;
+  --shadow-xs: 0 1px 0 rgb(var(--shadow-color) / 0.04);
+  --shadow-sm: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 2px 5px -2px rgb(var(--shadow-color) / 0.07);
+  --shadow-md: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 10px 28px -12px rgb(var(--shadow-color) / 0.18);
+  --shadow-lg: 0 2px 6px rgb(var(--shadow-color) / 0.06), 0 30px 60px -18px rgb(var(--shadow-color) / 0.28);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --lit: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 64px);
+  --canvas-light: rgb(255 255 255 / 0.9);
 
-  /* Data-viz palette (validated light, surface #ffffff). */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
-  --chart-grid: #ecebe6;
-  --chart-axis: #8a8d94;
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #d03b3b;
-  /* Ordinal pipeline ramp (blue 250→650): later stage = darker. */
-  --stage-1: #86b6ef;
-  --stage-2: #5598e7;
-  --stage-3: #2a78d6;
-  --stage-4: #1c5cab;
-  --stage-5: #104281;
+  /* Radius */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+
+  /* Motion */
+  --dur-instant: 80ms; --dur-quick: 140ms; --dur-standard: 220ms; --dur-deliberate: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Data viz: validated categorical palette (light) */
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
+  --chart-grid: #ebe9e2;
+  --chart-axis: #6b6a64;
+  --status-good: #1f9d55; --status-warning: #e6a10c; --status-serious: #e07a45; --status-critical: #d03b3b;
+  /* Ordinal route ramp (petrol, light to dark = early to late) */
+  --stage-1: #a6d3d7; --stage-2: #6cb6bd; --stage-3: #2f949e; --stage-4: #0b6e79; --stage-5: #074f57;
+
+  font-family: var(--font-plex), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
 }
 .dark .v2, .v2.dark {
-  --bg: #0b0c0e;
-  --surface: #141518;
-  --surface-2: #17181c;
-  --surface-3: #1e2024;
-  --border: #25272c;
-  --border-strong: #33363d;
-  --text: #ecedef;
-  --text-muted: #9b9ea6;
-  --text-subtle: #6f727a;
+  --bg: #111213;
+  --surface: #17181a;
+  --surface-2: #1b1c1f;
+  --surface-3: #232428;
+  --border: #2a2b2f;
+  --border-strong: #3a3b40;
+  --text: #ecebe6;
+  --text-muted: #b4b3ad;
+  --text-subtle: #8f9196;
 
-  --primary: #5b82f5;
-  --primary-hover: #7898f7;
-  --primary-soft: rgb(91 130 245 / 0.15);
-  --primary-soft-fg: #a9bdfb;
-  --ring: rgb(91 130 245 / 0.45);
+  --primary: #4fb3bd;
+  --primary-hover: #6cc3cb;
+  --primary-fg: #0b1a1c;
+  --primary-soft: rgb(79 179 189 / 0.14);
+  --primary-soft-fg: #8fd3d9;
+  --ring: rgb(79 179 189 / 0.4);
 
-  --success: #2fb383;
-  --success-soft: rgb(47 179 131 / 0.13);
-  --success-fg: #5fd3a6;
-  --warning: #e5a23a;
-  --warning-soft: rgb(229 162 58 / 0.13);
-  --warning-fg: #f2bf6b;
-  --danger: #e66767;
-  --danger-soft: rgb(230 103 103 / 0.14);
-  --danger-fg: #f29494;
-  --info: #3bb3cf;
-  --info-soft: rgb(59 179 207 / 0.13);
-  --info-fg: #7fd0e3;
-  --neutral-soft: rgb(160 163 172 / 0.12);
-  --neutral-fg: #a7aab2;
+  --success: #3fb27a;  --success-soft: rgb(63 178 122 / 0.14);  --success-fg: #74d1a2;
+  --warning: #e0a33e;  --warning-soft: rgb(224 163 62 / 0.14);  --warning-fg: #f0c272;
+  --danger: #e5675d;   --danger-soft: rgb(229 103 93 / 0.15);   --danger-fg: #f39d95;
+  --info: #6f9be0;     --info-soft: rgb(111 155 224 / 0.14);    --info-fg: #a6c2ef;
+  --neutral-soft: rgb(180 179 173 / 0.12); --neutral-fg: #b4b3ad;
 
-  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.3);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 10px 24px -8px rgb(0 0 0 / 0.55);
-  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.65);
+  --shadow-color: 0 0 0;
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -12px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.45), 0 30px 60px -18px rgb(0 0 0 / 0.7);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  --lit: linear-gradient(180deg, rgb(255 255 255 / 0.028), rgb(255 255 255 / 0) 96px);
+  --canvas-light: rgb(79 179 189 / 0.06);
 
-  /* Data-viz palette (validated dark, surface #141518). */
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #0ca30c;
-  --series-7: #9085e9;
-  --series-8: #e66767;
-  --chart-grid: #222428;
-  --chart-axis: #6f727a;
-  /* Ordinal pipeline ramp on dark (blue 600→200): later stage = brighter. */
-  --stage-1: #184f95;
-  --stage-2: #256abf;
-  --stage-3: #3987e5;
-  --stage-4: #6da7ec;
-  --stage-5: #9ec5f4;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
+  --chart-grid: #25262a;
+  --chart-axis: #8f9196;
+  --status-good: #3fb27a; --status-warning: #e0a33e; --status-serious: #e07a45; --status-critical: #e5675d;
+  --stage-1: #1d4d52; --stage-2: #256970; --stage-3: #2f8a93; --stage-4: #4fb3bd; --stage-5: #8fd3d9;
 }
-.v2 { background: var(--bg); color: var(--text); }
-.v2 .overline { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+
+/* Typeface swap for everything inside the preview, incl. reused components and portals. */
+html.v2 { --font-geist: var(--font-plex); --font-geist-mono: var(--font-plex-mono); }
+html.v2 body { font-feature-settings: normal; background: var(--bg); }
+.v2 { color: var(--text); }
+.v2 ::selection { background: var(--primary-soft); color: var(--primary-soft-fg); }
+
+/* Surfaces */
+.v2 .wb-canvas { background: radial-gradient(1400px 520px at 35% -280px, var(--canvas-light), transparent 70%), var(--bg); }
+.v2 .wb-card {
+  background: var(--lit), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--highlight), var(--shadow-sm);
+}
+.v2 .wb-raised { box-shadow: var(--highlight), var(--shadow-md); }
+.v2 .wb-well { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); }
+.v2 .wb-interactive { transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out); }
+.v2 .wb-interactive:hover { border-color: var(--border-strong); box-shadow: var(--highlight), var(--shadow-md); }
+.v2 .wb-interactive:active { transform: translateY(1px); }
+
+/* Typography helpers */
+.v2 .overline, .v2 .wb-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); }
+.v2 .wb-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.v2 .wb-code { font-family: var(--font-plex-mono), ui-monospace, monospace; letter-spacing: 0.04em; }
+
+/* Waybill label strip: tracking codes look like the printed label */
+.v2 .wb-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-plex-mono), ui-monospace, monospace; font-weight: 500; letter-spacing: 0.05em;
+  border: 1px solid var(--border-strong); border-radius: var(--r-xs);
+  background: var(--surface); padding: 0 6px;
+  box-shadow: inset 0 -1px 0 rgb(var(--shadow-color) / 0.05);
+}
+
+/* Stamp: state labels (lifecycle, custody, finance, COD) */
+.v2 .wb-stamp {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+  border-radius: var(--r-xs); border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+@keyframes wb-stamp-in { from { transform: scale(1.12); opacity: 0 } to { transform: none; opacity: 1 } }
+.v2 .wb-stamp-in { animation: wb-stamp-in var(--dur-quick) var(--ease-out) both; }
+
+/* Data table skin */
+.v2 .wb-table > div.rounded-lg { border-radius: var(--r-lg); box-shadow: var(--highlight), var(--shadow-sm); background: var(--lit), var(--surface); }
+.v2 .wb-table thead tr { background: var(--surface-2); }
+.v2 .wb-table thead th { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-subtle); padding-top: 9px; padding-bottom: 9px; }
+.v2 .wb-table tbody td { padding-top: 11px; padding-bottom: 11px; }
+.v2 .wb-table tbody tr { transition: background-color var(--dur-instant) linear; }
+.v2 .wb-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+
+/* Route line draw-in (dashboard pipeline, order journey) */
+@keyframes wb-draw { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.v2 .wb-draw { transform-origin: left center; animation: wb-draw var(--dur-deliberate) var(--ease-out) both; }
+[dir="rtl"] .v2 .wb-draw { transform-origin: right center; }
 @keyframes v2-flash { from { opacity: 0.55 } to { opacity: 0 } }

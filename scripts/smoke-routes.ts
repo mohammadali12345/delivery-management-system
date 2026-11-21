@@ -52,6 +52,9 @@ const ids: Record<string, string | undefined> = {
   "/returns/receive/[id]": await one(`select id from batches where type='RETURN_RECEIPT' order by "openedAt" desc limit 1`),
   "/returns/handover/[id]": await one(`select id from batches where type='MERCHANT_RETURN' order by "openedAt" desc limit 1`),
   "/orders/[id]": await one(`select id from orders order by "createdAt" desc limit 1`),
+  "/preview/orders/[id]": await one(`select id from orders order by "createdAt" desc limit 1`),
+  // Only open receipts have a preview console; closed ones redirect to the current page by design.
+  "/preview/warehouse/receive/[id]": await one(`select id from batches where type='WAREHOUSE_RECEIPT' and status='OPEN' order by "openedAt" desc limit 1`),
   "/orders/[id]/edit": await one(`select id from orders where status='REGISTERED' limit 1`),
   "/merchants/[id]": await one(`select id from merchants limit 1`),
   "/merchants/[id]/edit": await one(`select id from merchants limit 1`),
