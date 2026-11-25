@@ -14,6 +14,9 @@ const TONES = {
   neutral: "text-neutral-fg bg-neutral-soft",
 } as const;
 
+/** Hover tone in the Midnight preview: the colour of what the card counts. */
+const STAT_TONE = { primary: "blue", success: "green", warning: "amber", danger: "red", info: "cyan", neutral: undefined } as const;
+
 export function StatCard({
   label,
   value,
@@ -39,8 +42,9 @@ export function StatCard({
   const body = (
     <FadeIn
       index={index}
+      tone={STAT_TONE[tone]}
       className={cn(
-        "wb-card group relative h-full overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-200",
+        "wb-card mn-lit group relative h-full overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-200",
         href && "hover:-translate-y-px hover:border-border-strong hover:shadow-md",
       )}
     >

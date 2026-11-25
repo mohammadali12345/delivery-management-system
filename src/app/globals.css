@@ -663,3 +663,93 @@ html.v2 [class*="dark:bg-[#e8ebf1]"] { background: #0e1a38; color: #eaf3ff; box-
 @keyframes mn-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(0.98); } }
 /* Table codes and figures never break mid-value */
 .v2 td :is(.font-mono, .wb-code, .tabular) { white-space: nowrap; }
+
+/* ═════════════ Premium refinement (typography, tables, controls, contextual light) ═════════════ */
+
+/* Type: IBM Plex Sans for the interface with its Arabic sibling for mixed names, IBM Plex Mono
+   for codes. Minimum 12 px; labels in sentence case; figures tabular; codes with a slashed zero
+   so O and 0 never mix on a waybill. */
+.v2 { --text-cap: 12px; font-optical-sizing: auto; }
+.v2 :is(.text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]) { font-size: 12px; line-height: 16px; }
+.v2 :is(.overline, .wb-eyebrow, thead th) { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: var(--text-subtle); }
+.v2 :is(.wb-code, .font-mono, code, kbd) { font-feature-settings: "zero" 1; }
+.v2 :is(.wb-num, .wb-fig, .tabular, [data-currency], td) { font-variant-numeric: tabular-nums; }
+.v2 h1 { letter-spacing: -0.02em; }
+.v2 :lang(ar), .v2 [dir="rtl"] { font-family: var(--font-plex-arabic, var(--font-arabic)), var(--font-plex), sans-serif; letter-spacing: 0; }
+
+/* Money: one spelling in the preview (currency code first), USD and LBP told apart by a tag */
+.mn-money-v2 { display: none; }
+.v2 .mn-money-v1 { display: none; }
+.v2 .mn-money-v2 { display: inline; }
+.v2 .mn-cur { font-family: var(--font-plex-mono), ui-monospace, monospace; font-size: 0.78em; font-weight: 500; letter-spacing: 0.02em; color: var(--text-subtle); margin-inline-end: 0.15em; }
+.v2 { --cur-usd: #1a5fd6; --cur-lbp: #0b7a72; }
+:is(.dark .v2, html.dark.v2) { --cur-usd: #7fb2ff; --cur-lbp: #5eead4; }
+.v2 [data-currency="USD"] .mn-cur { color: var(--cur-usd); }
+.v2 [data-currency="LBP"] .mn-cur { color: var(--cur-lbp); }
+.v2 .mn-currency-tag {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px;
+  font: 600 12px/1 var(--font-plex-mono), ui-monospace, monospace; letter-spacing: 0.04em;
+  color: var(--tone-ink); background: color-mix(in srgb, var(--tone-ink) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 30%, transparent);
+}
+.v2 .mn-currency-tag[data-currency="USD"] { --tone-ink: var(--cur-usd); }
+.v2 .mn-currency-tag[data-currency="LBP"] { --tone-ink: var(--cur-lbp); }
+
+/* Contextual light: a surface glows in the colour of what it counts (data-tone) */
+.v2 { --teal: #0f8f86; }
+:is(.dark .v2, html.dark.v2) { --teal: #2dd4bf; }
+.v2 [data-tone="green"] { --tone: var(--status-good); }
+.v2 [data-tone="red"] { --tone: var(--status-critical); }
+.v2 [data-tone="amber"] { --tone: var(--status-warning); }
+.v2 [data-tone="cyan"] { --tone: var(--cyan); }
+.v2 [data-tone="blue"] { --tone: var(--blue); }
+.v2 [data-tone="teal"] { --tone: var(--teal); }
+.v2 .mn-lit[data-tone] { --spot: color-mix(in srgb, var(--tone) 16%, transparent); --edge: color-mix(in srgb, var(--tone) 75%, transparent); transition: border-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out), background-color 260ms var(--ease-out), transform 260ms var(--ease-out); }
+.v2 .mn-lit[data-tone]:hover {
+  border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px color-mix(in srgb, var(--tone) 14%, transparent), 0 22px 44px -24px color-mix(in srgb, var(--tone) 55%, transparent);
+  transform: translateY(-1px);
+}
+.v2 .mn-station[data-tone]:hover, .v2 .mn-station[data-tone]:focus-visible {
+  background: color-mix(in srgb, var(--tone) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 38%, transparent);
+}
+.v2 .mn-station[data-tone] .wb-fig { transition: color 220ms var(--ease-out), text-shadow 220ms var(--ease-out); }
+.v2 .mn-station[data-tone]:hover .wb-fig { color: color-mix(in srgb, var(--tone) 55%, #fff); text-shadow: 0 0 18px color-mix(in srgb, var(--tone) 55%, transparent); }
+
+/* Badges: a hairline in their own colour; state changes cross-fade */
+.v2 [data-slot="badge"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+
+/* Tables: quiet sentence-case header band, roomy rows, smooth row light, clear selection */
+.v2 [data-slot="card"] > .overflow-x-auto > table thead tr { background: color-mix(in srgb, var(--text) 3.5%, transparent); }
+.v2 [data-slot="card"] > .overflow-x-auto > table :is(th, td) { padding-top: 11px; padding-bottom: 11px; }
+.v2 tbody tr { transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+.v2 tbody tr.cursor-pointer:hover { box-shadow: inset 2px 0 0 var(--cyan); }
+.v2 tbody tr[data-selected] { background-color: color-mix(in srgb, var(--blue) 12%, transparent) !important; box-shadow: inset 2px 0 0 var(--blue); }
+.v2 :is(input[type="checkbox"]) { accent-color: var(--blue); }
+.v2 a[aria-current="page"][class*="tabular"] { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 45%, transparent); }
+
+/* Fields: a calm cyan focus ring with a soft halo; invalid stays red */
+.v2 :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { transition: border-color 140ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 140ms var(--ease-out); }
+.v2 :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--cyan) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 22%, transparent), 0 0 18px -6px color-mix(in srgb, var(--cyan) 60%, transparent) !important; }
+.v2 :is(input, select, textarea)[aria-invalid="true"]:focus { border-color: var(--danger) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent) !important; }
+
+/* Buttons: tactile press; secondary buttons light their edge */
+.v2 [data-variant] { transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 120ms var(--ease-out), filter 200ms; }
+.v2 [data-variant]:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.v2 [data-variant="danger"] { background-image: linear-gradient(180deg, color-mix(in srgb, var(--danger) 88%, #fff), var(--danger)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 16px -8px color-mix(in srgb, var(--danger) 70%, transparent); color: #fff; }
+
+/* Feedback: toasts carry their state colour on the leading edge */
+.v2 [data-sonner-toast][data-type="success"] { box-shadow: inset 3px 0 0 var(--status-good), var(--shadow-lg) !important; }
+.v2 [data-sonner-toast][data-type="error"] { box-shadow: inset 3px 0 0 var(--status-critical), var(--shadow-lg) !important; }
+.v2 [data-sonner-toast][data-type="warning"] { box-shadow: inset 3px 0 0 var(--status-warning), var(--shadow-lg) !important; }
+
+/* Page transitions stay a quick fade (template.tsx); scanning and forms never wait on motion */
+@media (prefers-reduced-motion: reduce) {
+  .v2 .mn-lit[data-tone]:hover { transform: none; }
+}
+/* Horizontal tab strips scroll sideways only (the active underline made them scroll vertically) */
+.v2 .scrollbar-thin.overflow-x-auto { overflow-y: hidden; }
+/* Header controls (sort buttons) follow the sentence-case header style; filter selects stay compact */
+.v2 thead th * { text-transform: none; letter-spacing: 0; }
+.v2 label.relative.inline-flex > select { max-width: 14rem; text-overflow: ellipsis; }
+/* Sentence-case headers win over the original Waybill table skin too */
+.v2 .wb-table thead th, .v2 [data-slot="card"] thead th { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: var(--text-subtle); }

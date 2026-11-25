@@ -14,7 +14,10 @@ import { Num } from "./motion";
 /* ───────── Pointer-lit surface ───────── */
 
 /** A card whose light follows the pointer (one radial highlight, opacity-faded). */
-export function Lit({ className, children, as: As = "div", href }: { className?: string; children: React.ReactNode; as?: "div" | "section"; href?: string }) {
+/** Tones a lit surface can glow in on hover: the colour of what the card counts. */
+export type Tone = "green" | "red" | "amber" | "cyan" | "blue" | "teal";
+
+export function Lit({ className, children, as: As = "div", href, tone }: { className?: string; children: React.ReactNode; as?: "div" | "section"; href?: string; tone?: Tone }) {
   const ref = useRef<HTMLElement | null>(null);
   const frame = useRef(0);
   const move = (e: React.PointerEvent) => {
@@ -28,13 +31,16 @@ export function Lit({ className, children, as: As = "div", href }: { className?:
     });
   };
   const cls = cn("mn-lit", className);
-  if (href) return <Link href={href} ref={(n) => { ref.current = n; }} onPointerMove={move} className={cls}>{children}</Link>;
-  return <As ref={(n: HTMLElement | null) => { ref.current = n; }} onPointerMove={move} className={cls}>{children}</As>;
+  if (href) return <Link href={href} ref={(n) => { ref.current = n; }} onPointerMove={move} className={cls} data-tone={tone}>{children}</Link>;
+  return <As ref={(n: HTMLElement | null) => { ref.current = n; }} onPointerMove={move} className={cls} data-tone={tone}>{children}</As>;
 }
 
 /* ───────── The route hero ───────── */
 
 export type HeroStage = { key: string; label: string; count: number; hint: string; href?: string; icon: React.ReactNode };
+
+// Each station lights in the colour of its state on hover.
+const STAGE_TONE: Record<string, Tone> = { pending: "amber", transit: "blue", warehouse: "blue", out: "cyan", delivered: "green" };
 
 const XS = [100, 300, 500, 700, 900];
 const Y = 64;
@@ -156,7 +162,7 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
           const cls = "mn-station flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 lg:block lg:px-2 lg:py-2";
           return (
             <li key={s.key} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
-              {s.href ? <Link href={s.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>}
+              {s.href ? <Link href={s.href} className={cls} data-tone={STAGE_TONE[s.key]}>{body}</Link> : <div className={cls} data-tone={STAGE_TONE[s.key]}>{body}</div>}
             </li>
           );
         })}

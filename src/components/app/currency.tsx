@@ -1,5 +1,6 @@
 import { formatMoney, type Currency } from "@/domain/money";
 import { cn } from "@/lib/utils";
+import { moneyParts } from "@/components/v2/format";
 import { Card } from "@/components/ui/primitives";
 
 export function CurrencyDisplay({
@@ -15,7 +16,15 @@ export function CurrencyDisplay({
 }) {
   const text = formatMoney(amount.toString(), currency);
   const negative = text.startsWith("−");
-  return <span className={cn("tabular whitespace-nowrap", negative && "text-danger-fg", muted && "text-muted", className)}>{text}</span>;
+  const { figure } = moneyParts(amount, currency);
+  // Two spellings of the same amount: the current design shows "$1,234.50", the Midnight
+  // preview shows the currency code first ("USD 1,234.50"). CSS shows exactly one.
+  return (
+    <span data-currency={currency} className={cn("tabular whitespace-nowrap", negative && "text-danger-fg", muted && "text-muted", className)}>
+      <span className="mn-money-v1">{text}</span>
+      <span className="mn-money-v2"><span className="mn-cur">{currency}</span> {negative && "−"}{figure}</span>
+    </span>
+  );
 }
 
 /** Shows one line per currency — USD and LBP are never summed. */

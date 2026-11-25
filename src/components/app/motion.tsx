@@ -5,13 +5,14 @@ import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 /** Staggered fade-up for cards. */
-export function FadeIn({ index = 0, className, children }: { index?: number; className?: string; children: React.ReactNode }) {
+export function FadeIn({ index = 0, className, children, tone }: { index?: number; className?: string; children: React.ReactNode; tone?: string }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: index * 0.035, ease: [0.16, 1, 0.3, 1] }}
       className={className}
+      data-tone={tone}
     >
       {children}
     </motion.div>

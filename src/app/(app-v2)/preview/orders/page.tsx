@@ -92,7 +92,7 @@ const columns: Column<OrderRow>[] = [
     cell: (o) => (
       <div className="text-end">
         <Money amount={o.codAmount} currency={o.currency} size="sm" />
-        <div className="wb-num mt-0.5 text-cap text-subtle">fee {fmtMoney(o.deliveryFee, o.currency)}</div>
+        <div className="wb-num mt-0.5 whitespace-nowrap text-cap text-subtle">fee {fmtMoney(o.deliveryFee, o.currency)}</div>
       </div>
     ),
   },
@@ -171,14 +171,14 @@ export default async function PreviewOrdersPage({ searchParams }: { searchParams
 
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
         <SearchInput placeholder="Search shipments" className="lg:w-72" />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <FilterSelect param="merchant" label="Merchant" options={merchants.map((m) => ({ value: m.id, label: m.name }))} />
           <FilterSelect param="zone" label="Area" options={zones.map((z) => ({ value: z.id, label: z.name }))} />
           <FilterSelect param="currency" label="Currency" options={[{ value: "USD", label: "USD" }, { value: "LBP", label: "LBP" }]} />
           <ClearFilters params={["q", "merchant", "zone", "currency"]} />
         </div>
         <div className="flex items-center gap-3 lg:ms-auto">
-          <span className="wb-num hidden text-meta text-subtle xl:inline">{total.toLocaleString()} shown</span>
+          <span className="wb-num hidden whitespace-nowrap text-meta text-subtle xl:inline">{total.toLocaleString()} shown</span>
           <ColumnToggle columns={columns.filter((c) => c.hideable).map((c) => ({ key: c.key, label: String(c.header) }))} />
         </div>
       </div>

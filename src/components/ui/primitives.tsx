@@ -53,7 +53,7 @@ export function Badge({
   outline,
   ...props
 }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ tone, outline }), className)} {...props} />;
+  return <span data-slot="badge" data-tone={tone ?? "neutral"} className={cn(badgeVariants({ tone, outline }), className)} {...props} />;
 }
 
 const fieldBase =

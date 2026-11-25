@@ -74,9 +74,9 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
     { key: "delivered", label: "Delivered today", count: k.deliveredToday, hint: `${k.failedToday} failed or postponed`, href: to("orders.view.all", "/preview/orders?view=delivered"), icon: <CircleCheck /> },
   ];
   const figures = [
-    { id: "m-received", label: "Received", hint: `${receivedToday} today`, value: c.received, delta: <Delta current={c.received} previous={p.received} against={against} />, spark: series.map((x) => x.received), tone: "cyan" as const },
-    { id: "m-delivered", label: "Delivered", hint: undefined, value: c.delivered, delta: <Delta current={c.delivered} previous={p.delivered} against={against} />, spark: series.map((x) => x.delivered), tone: "blue" as const },
-    { id: "m-failed", label: "Failed attempts", hint: undefined, value: c.failed, delta: <Delta current={c.failed} previous={p.failed} goodWhenUp={false} against={against} />, spark: series.map((x) => x.failed), tone: "bad" as const },
+    { id: "m-received", label: "Received", hint: `${receivedToday} today`, value: c.received, delta: <Delta current={c.received} previous={p.received} against={against} />, spark: series.map((x) => x.received), tone: "cyan" as const, glow: "cyan" as const },
+    { id: "m-delivered", label: "Delivered", hint: undefined, value: c.delivered, delta: <Delta current={c.delivered} previous={p.delivered} against={against} />, spark: series.map((x) => x.delivered), tone: "blue" as const, glow: "green" as const },
+    { id: "m-failed", label: "Failed attempts", hint: undefined, value: c.failed, delta: <Delta current={c.failed} previous={p.failed} goodWhenUp={false} against={against} />, spark: series.map((x) => x.failed), tone: "bad" as const, glow: "red" as const },
   ];
 
   return (
@@ -118,14 +118,14 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
       {/* Figures: received, delivered and failed carry their trend; the success rate is a meter */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {figures.map((f) => (
-          <Lit key={f.id} className="wb-card px-4 py-4 sm:px-5">
+          <Lit key={f.id} tone={f.glow} className="wb-card px-4 py-4 sm:px-5">
             <div className="flex items-baseline justify-between gap-2 text-meta font-medium text-muted">{f.label}{f.hint && <span className="font-normal text-subtle">{f.hint}</span>}</div>
             <div className="wb-fig mt-2 text-h2 font-semibold leading-none xl:text-h1"><Num id={f.id} value={f.value} /></div>
             <div className="mt-2 min-h-[18px]">{f.delta}</div>
             <div className="-mx-4 -mb-4 mt-3 h-11 overflow-hidden rounded-b-[inherit] sm:-mx-5"><Spark values={f.spark} tone={f.tone} label={`${f.label} per ${grain}, ${RANGE_LABEL[range]}`} /></div>
           </Lit>
         ))}
-        <Lit className="wb-card px-4 py-4 sm:px-5">
+        <Lit tone="blue" className="wb-card px-4 py-4 sm:px-5">
           <div className="text-meta font-medium text-muted">Success rate</div>
           <div className="wb-fig mt-2 text-h2 font-semibold leading-none text-primary xl:text-h1">{c.rate === null ? "—" : <>{(c.rate * 100).toFixed(1)}<span className="text-h3 font-medium opacity-70">%</span></>}</div>
           <div className="mt-2 min-h-[18px]">{c.rate === null ? <span className="text-meta text-subtle">No completed deliveries</span> : <Delta current={c.rate} previous={p.rate} format={(n) => `${Math.abs(n).toFixed(1)}%`} against={against} />}</div>
@@ -197,35 +197,50 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
           <Panel className="xl:col-span-2" title="COD collected" description={`Cash recorded by drivers on delivery, per ${grain}; one currency at a time`}>
             <CodChart data={cod} grain={grain} totals={codTotals} height={168} />
           </Panel>
-          <Panel title="Cash position" description={postingEnabled() ? "From the ledger" : "Posting money is switched off: nothing is paid or posted yet"}>
-            <dl className="divide-y divide-border text-body">
-              {[
-                { label: "Outstanding driver cash", values: usdFirst(d.codHeld).map((h) => ({ currency: h.currency, amount: h.amount, note: `${h.count} deliveries` })), href: "/preview/accounting/settlements" },
-                { label: "Eligible for advance", values: usdFirst(d.eligibleAdvance).map((e) => ({ currency: e.currency, amount: e.amount, note: `${e.count} orders, before offsets` })), href: "/preview/accounting/advances" },
-                { label: "Owed to merchants (ledger)", values: usdFirst(d.owedToMerchants).map((m) => ({ currency: m.currency, amount: m.amount, note: "" })), href: "/preview/accounting" },
-              ].map((row) => (
-                <div key={row.label} className="py-3 first:pt-0">
-                  <dt className="text-meta"><Link href={row.href} className="text-muted hover:text-fg">{row.label}</Link></dt>
-                  <dd className="mt-1 space-y-0.5">
-                    {row.values.length ? row.values.map((v) => (
-                      <div key={v.currency} className="flex items-baseline justify-between gap-2">
-                        <Money amount={v.amount} currency={v.currency} />
-                        {v.note && <span className="text-cap text-subtle">{v.note}</span>}
+          {/* Cash position: one card per currency; USD and LBP are never added together */}
+          <section aria-labelledby="cash-title" className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+              <h2 id="cash-title" className="text-ui font-semibold">Cash position</h2>
+              <p className="text-meta text-muted">{postingEnabled() ? "From the ledger" : "Posting is switched off: nothing is paid or posted yet"}</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+              {(["USD", "LBP"] as const).map((cur) => {
+                const held = d.codHeld.find((h) => h.currency === cur);
+                const elig = d.eligibleAdvance.find((e) => e.currency === cur);
+                const owed = d.owedToMerchants.find((m) => m.currency === cur);
+                const adv = advances.filter((x) => x.currency === cur);
+                const rows = [
+                  { label: "Outstanding driver cash", amount: held?.amount, note: held ? `${held.count} deliveries` : undefined, href: "/preview/accounting/settlements" },
+                  { label: "Eligible for advance", amount: elig?.amount, note: elig ? `${elig.count} orders, before offsets` : undefined, href: "/preview/accounting/advances" },
+                  { label: "Owed to merchants (ledger)", amount: owed?.amount, note: undefined, href: "/preview/accounting" },
+                ];
+                return (
+                  <Lit key={cur} tone={cur === "USD" ? "blue" : "teal"} className="wb-card mn-currency-card p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="mn-currency-tag" data-currency={cur}>{cur}</span>
+                      <span className="text-meta text-subtle">{cur === "USD" ? "US dollar" : "Lebanese pound"}</span>
+                    </div>
+                    <dl className="mt-3 divide-y divide-border">
+                      {rows.map((row) => (
+                        <div key={row.label} className="flex items-baseline justify-between gap-3 py-2.5 first:pt-0">
+                          <dt className="min-w-0 text-meta"><Link href={row.href} className="text-muted hover:text-fg">{row.label}</Link>{row.note && <div className="text-cap text-subtle">{row.note}</div>}</dt>
+                          <dd className="shrink-0">{row.amount ? <Money amount={row.amount} currency={cur} /> : <span className="text-meta text-subtle">Nothing</span>}</dd>
+                        </div>
+                      ))}
+                      <div className="flex items-baseline justify-between gap-3 pt-2.5">
+                        <dt className="text-meta"><Link href="/preview/accounting/advances" className="text-muted hover:text-fg">Merchant advances</Link></dt>
+                        <dd className="space-y-0.5 text-end">
+                          {adv.length ? adv.map((x) => (
+                            <div key={x.status} className="flex items-baseline justify-end gap-2"><span className="text-cap text-subtle">{x.count} {x.status.toLowerCase().replaceAll("_", " ")}</span><Money amount={x.net} currency={cur} size="sm" /></div>
+                          )) : <span className="text-meta text-subtle">None prepared</span>}
+                        </dd>
                       </div>
-                    )) : <span className="text-subtle">Nothing</span>}
-                  </dd>
-                </div>
-              ))}
-              <div className="pt-3">
-                <dt className="text-meta"><Link href="/preview/accounting/advances" className="text-muted hover:text-fg">Merchant advances</Link></dt>
-                <dd className="mt-1 space-y-0.5">
-                  {advances.length ? usdFirst(advances).map((a) => (
-                    <div key={`${a.status}-${a.currency}`} className="flex items-baseline justify-between gap-2"><span className="text-muted">{a.count} {a.status.toLowerCase().replaceAll("_", " ")}</span><Money amount={a.net} currency={a.currency} size="sm" /></div>
-                  )) : <span className="text-subtle">None prepared</span>}
-                </dd>
-              </div>
-            </dl>
-          </Panel>
+                    </dl>
+                  </Lit>
+                );
+              })}
+            </div>
+          </section>
         </div>
       )}
     </Page>

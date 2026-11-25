@@ -110,8 +110,8 @@ export function StatStrip({ stats, className, size = "lg" }: { stats: Stat[]; cl
 export function Money({ amount, currency, className, size = "md" }: { amount: string | number | { toString(): string }; currency: Currency; className?: string; size?: "sm" | "md" | "lg" }) {
   const { negative, figure } = moneyParts(amount, currency);
   return (
-    <span className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", negative && "text-danger-fg", className)}>
-      <span className={cn("wb-code font-medium text-subtle", size === "lg" ? "text-ui" : "text-cap")}>{currency}</span>
+    <span data-currency={currency} className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", negative && "text-danger-fg", className)}>
+      <span className={cn("mn-cur wb-code font-medium text-subtle", size === "lg" ? "text-ui" : "text-cap")}>{currency}</span>
       <span className={cn("wb-num", size === "lg" ? "wb-fig text-h2 font-semibold" : size === "sm" ? "text-body font-medium" : "text-ui font-semibold")}>
         {negative && "−"}
         {figure}
