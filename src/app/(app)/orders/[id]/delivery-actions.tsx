@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Check, RotateCcw, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cancelOrderAction, correctDeliveryAction, rejectCancelRequestAction } from "@/app/(app)/batches/actions";
@@ -12,7 +12,7 @@ import { ConfirmationDialog } from "@/components/app/form";
  * cancellation request, or cancel directly (e.g. the merchant asked).
  */
 export function CancelActions({ id, request, alreadyAdvanced }: { id: string; request: string | null; alreadyAdvanced: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const finance = alreadyAdvanced
     ? " The merchant was already advanced for this order: it will be flagged for an accounting adjustment — nothing is reversed automatically."
     : "";
@@ -70,7 +70,7 @@ export function CancelActions({ id, request, alreadyAdvanced }: { id: string; re
 
 /** Supervisor correction of a delivery recorded by mistake, before its cash is settled. */
 export function CorrectDeliveryAction({ id, driver }: { id: string; driver: string | null }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <ConfirmationDialog
       trigger={<Button variant="secondary"><RotateCcw /> Undo delivery</Button>}

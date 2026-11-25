@@ -84,7 +84,7 @@ export function DataTable<T>({
   const metas = columns.filter((c) => c.mobile === "meta");
 
   return (
-    <div className={cn("overflow-hidden rounded-lg border border-border bg-surface shadow-xs", className)}>
+    <div data-slot="card" className={cn("overflow-hidden rounded-lg border border-border bg-surface shadow-xs", className)}>
       {/* Desktop / tablet */}
       <div className="scrollbar-thin hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-[13px]">

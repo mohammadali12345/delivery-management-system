@@ -34,7 +34,7 @@ type ButtonProps = React.ComponentProps<"button"> &
 export function Button({ className, variant, size, asChild, loading, children, disabled, ...props }: ButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
   return (
-    <Comp className={cn(buttonVariants({ variant, size }), className)} disabled={disabled || loading} {...props}>
+    <Comp data-variant={variant ?? "primary"} className={cn(buttonVariants({ variant, size }), className)} disabled={disabled || loading} {...props}>
       {asChild ? (
         children
       ) : (

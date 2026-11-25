@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Ban, Download } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "@/components/app/form";
@@ -12,7 +12,7 @@ const btn = "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px
 /** Bulk actions that are safe on any selection: export, and void (only applied to never-collected orders). */
 export function OrderBulkActions({ canVoid }: { canVoid: boolean }) {
   const sel = useSelection();
-  const router = useRouter();
+  const router = useAppRouter();
   if (!sel) return null;
   const ids = [...sel.selected];
   return (

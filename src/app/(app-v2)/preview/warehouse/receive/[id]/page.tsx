@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import CurrentReceipt from "@/app/(app)/warehouse/receive/[id]/page";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
 import { requirePermission } from "@/server/auth/guard";
 import { batchProgress, getBatch } from "@/server/modules/batches/queries";
@@ -11,13 +12,13 @@ import { PageTitle } from "@/components/v2/ui";
 
 export const metadata = { title: "Receiving (preview)" };
 
-/** v2 receiving console. Closed receipts (or viewers who cannot scan) use the current detail page. */
+/** v2 receiving console. Closed receipts (or viewers who cannot scan) show the receipt detail screen, inside the preview. */
 export default async function PreviewReceipt({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requirePermission("warehouse.view");
   const { id } = await params;
   const batch = await getBatch(id);
   if (!batch || batch.type !== "WAREHOUSE_RECEIPT") notFound();
-  if (batch.status !== "OPEN" || !canScanBatch(actor, batch)) redirect(`/warehouse/receive/${id}`);
+  if (batch.status !== "OPEN" || !canScanBatch(actor, batch)) return <CurrentReceipt params={params} />;
   const progress = await batchProgress(batch.id);
 
   const items: WorkspaceItem[] = batch.items.map((i) => ({

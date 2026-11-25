@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Ban, Check, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { ConfirmationDialog } from "@/components/app/form";
 import { validateOrderAction, voidOrdersAction } from "../actions";
 
 export function OrderActions({ id, canEdit, canVoid, pendingValidation }: { id: string; canEdit: boolean; canVoid: boolean; pendingValidation: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <>
       {pendingValidation && (

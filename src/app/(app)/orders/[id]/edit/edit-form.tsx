@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Lock, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export function EditOrderForm({
   merchants: { id: string; name: string; code: string }[];
   zones: { id: string; name: string; region: string }[];
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState<EditErrors>({});
   const [pending, start] = useTransition();

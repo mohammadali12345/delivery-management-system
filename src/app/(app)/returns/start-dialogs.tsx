@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { PackageOpen, Store } from "lucide-react";
 import { toast } from "sonner";
 import { createMerchantReturnAction, createReturnReceiptAction } from "@/app/(app)/batches/actions";
@@ -13,7 +13,7 @@ type Opt = { id: string; name: string; count: number; openBatchId?: string | nul
 
 /** Opens a return check-in for a driver: everything they hold that was not delivered. */
 export function StartCheckIn({ drivers }: { drivers: Opt[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [driver, setDriver] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +56,7 @@ export function StartCheckIn({ drivers }: { drivers: Opt[] }) {
 
 /** Opens a handover of a merchant's returned packages. */
 export function StartHandover({ merchants, employees, self }: { merchants: Opt[]; employees: { id: string; name: string }[]; self?: { id: string; name: string } }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [merchant, setMerchant] = useState("");
   const [assignee, setAssignee] = useState(self?.id ?? "");

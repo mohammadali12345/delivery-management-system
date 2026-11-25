@@ -7,7 +7,7 @@
 //   so the server replays instead of recording twice
 // - the server response (not the client) is the source of truth for counts
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import Link from "next/link";
 import { CheckCheck, CircleCheck, CircleHelp, Clock, Loader2, RefreshCw, Search, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { toast } from "sonner";
@@ -429,7 +429,7 @@ export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceIte
 
 /** Review & close: shows what is still unscanned and requires a note if anything is. */
 export function CloseBatchButton({ batch, canKeepWithDriver = false }: { batch: { id: string; code: string; type: Kind }; canKeepWithDriver?: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const { items, progress } = useLive();
   const remaining = [...items.values()].filter((i) => i.result === "PENDING");
   const verbs = VERB[batch.type];
@@ -512,7 +512,7 @@ export function CloseBatchButton({ batch, canKeepWithDriver = false }: { batch: 
 }
 
 export function RefreshExpectedButton({ batchId }: { batchId: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   return (
     <Button

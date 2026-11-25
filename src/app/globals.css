@@ -242,42 +242,47 @@
 }
 
 .v2 {
+  /* Midnight Day (light companion): cool slate paper, the same electric blue, a darker cyan
+     for lines. The navigation rail stays Midnight in both modes (see .wb-rail below). */
+  color-scheme: light;
   /* Planes */
-  --bg: #f3f2ee;
-  --surface: #fffefb;
-  --surface-2: #f9f8f4;
-  --surface-3: #efeee8;
-  --border: #e4e2da;
-  --border-strong: #d2cfc4;
-  /* Ink */
-  --text: #15171a;
-  --text-muted: #4a4944;
-  --text-subtle: #6b6a64; /* 4.8:1 on paper: fixes the AA failure */
+  --bg: #eef2f8;
+  --surface: #ffffff;
+  --surface-2: #f6f8fc;
+  --surface-3: #e9eef6;
+  --border: #dde4ef;
+  --border-strong: #c7d1e1;
+  /* Ink (AA checked: subtle 4.75:1 on the darkest plane) */
+  --text: #0b1630;
+  --text-muted: #3f4c66;
+  --text-subtle: #5b6984;
 
-  /* Accent: petrol */
-  --primary: #0b6e79;
-  --primary-hover: #095c65;
+  /* Accent: electric blue (5.1:1 as text on the page, 5.75:1 white on it) */
+  --primary: #1a5fd6;
+  --primary-hover: #154fb5;
   --primary-fg: #ffffff;
-  --primary-soft: #e2eff0;
-  --primary-soft-fg: #074f57;
-  --ring: rgb(11 110 121 / 0.28);
+  --primary-soft: #e6effe;
+  --primary-soft-fg: #1747a6;
+  --ring: rgb(26 95 214 / 0.3);
+  --blue: #1a5fd6;
+  --cyan: #0b9fc0;
 
   /* Status (text-safe -fg variants; marks use --status-*) */
-  --success: #1d7a46;  --success-soft: #e5f1e9;  --success-fg: #17663a;
-  --warning: #b06a0a;  --warning-soft: #fbf0dc;  --warning-fg: #8a4f04;
-  --danger: #c0352b;   --danger-soft: #fbe9e7;   --danger-fg: #a12a21;
-  --info: #3a63a8;     --info-soft: #e8eef8;     --info-fg: #2b4f8c;
-  --neutral-soft: #eceae3; --neutral-fg: #4d4b45;
+  --success: #13834c;  --success-soft: #e3f4ea;  --success-fg: #106b3e;
+  --warning: #b26b00;  --warning-soft: #fdf1db;  --warning-fg: #8a5200;
+  --danger: #cf3030;   --danger-soft: #fdeaea;   --danger-fg: #ab2424;
+  --info: #2563c9;     --info-soft: #e7effc;     --info-fg: #1c4ea3;
+  --neutral-soft: #edf1f7; --neutral-fg: #45526b;
 
-  /* Light: contact shadow + wide ambient, warm-tinted; inner top highlight */
-  --shadow-color: 40 33 20;
+  /* Light: cool contact shadow + wide ambient; inner top highlight */
+  --shadow-color: 15 30 70;
   --shadow-xs: 0 1px 0 rgb(var(--shadow-color) / 0.04);
-  --shadow-sm: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 2px 5px -2px rgb(var(--shadow-color) / 0.07);
-  --shadow-md: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 10px 28px -12px rgb(var(--shadow-color) / 0.18);
-  --shadow-lg: 0 2px 6px rgb(var(--shadow-color) / 0.06), 0 30px 60px -18px rgb(var(--shadow-color) / 0.28);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
-  --lit: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 64px);
-  --canvas-light: rgb(255 255 255 / 0.9);
+  --shadow-sm: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 2px 6px -2px rgb(var(--shadow-color) / 0.08);
+  --shadow-md: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 12px 28px -12px rgb(var(--shadow-color) / 0.2);
+  --shadow-lg: 0 2px 6px rgb(var(--shadow-color) / 0.06), 0 30px 60px -18px rgb(var(--shadow-color) / 0.3);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --lit: linear-gradient(180deg, rgb(26 95 214 / 0.035), rgb(26 95 214 / 0) 80px);
+  --canvas-light: rgb(26 95 214 / 0.09);
 
   /* Radius */
   --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
@@ -290,56 +295,76 @@
   /* Data viz: validated categorical palette (light) */
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
   --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
-  --chart-grid: #ebe9e2;
-  --chart-axis: #6b6a64;
-  --chart-ink: #8a887f; /* neutral series: the reference line beside the accent */
+  --chart-1: #1a5fd6; --chart-2: #1f9d55; --chart-3: #d99000; --chart-4: #d03b3b; --chart-5: #0b9fc0; --chart-6: #94a0b8;
+  --chart-grid: #e4e9f2;
+  --chart-axis: #5b6984;
+  --chart-ink: #94a0b8;
+  --series-received: #0b9fc0; --seg-delivered: #1f9d55;
   --status-good: #1f9d55; --status-warning: #e6a10c; --status-serious: #e07a45; --status-critical: #d03b3b;
-  /* Ordinal route ramp (petrol, light to dark = early to late) */
-  --stage-1: #a6d3d7; --stage-2: #6cb6bd; --stage-3: #2f949e; --stage-4: #0b6e79; --stage-5: #074f57;
+  /* Ordinal route ramp (blue, light to dark = early to late) */
+  --stage-1: #b9d3fb; --stage-2: #7fb0f7; --stage-3: #3f86ee; --stage-4: #1a5fd6; --stage-5: #0d3f99;
+  --spot: rgb(26 95 214 / 0.06); --edge: rgb(11 159 192 / 0.55);
+  --cta-top: #2b7fff; --cta-bottom: #1a5fd6; --cta-fg: #ffffff; --cta-glow: rgb(26 95 214 / 0.45);
+
+  /* The route band, navigation and print-free chrome are Midnight in both modes */
+  --nav: #0a1329; --nav-2: #0f1b38; --nav-border: #1a2949; --nav-text: #c8d6ee; --nav-muted: #8898b8; --nav-active: #ffffff;
+  --hero-1: #050b1d; --hero-2: #0a1634; --hero-3: #0d2557; --hero-text: #eaf3ff; --hero-muted: #a3b5d6; --hero-line: rgb(120 170 255 / 0.16);
+  --lane-a: #237bff; --lane-b: #18c9e8; --parcel: #eaf3ff;
+  --node-1: #6b9bff; --node-2: #3b8aff; --node-3: #2fa6f5; --node-4: #18c9e8; --node-5: #3fcb86;
 
   font-family: var(--font-plex), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: normal;
 }
-.dark .v2, .v2.dark {
-  --bg: #111213;
-  --surface: #17181a;
-  --surface-2: #1b1c1f;
-  --surface-3: #232428;
-  --border: #2a2b2f;
-  --border-strong: #3a3b40;
-  --text: #ecebe6;
-  --text-muted: #b4b3ad;
-  --text-subtle: #8f9196;
+/* Midnight Logistics (dark, the default in the preview). Contrast (WCAG AA, checked):
+   muted #A9B8D4 >= 6.5:1 and subtle #93A4C4 >= 5.1:1 on every surface; blue as text
+   #5A9DFF >= 4.8:1; soft-badge text >= 6.3:1; white on the button mid-tone 4.6:1. */
+.dark .v2, .v2.dark, .v2 .wb-rail, .v2.wb-rail {
+  color-scheme: dark;
+  --bg: #080f24;
+  --surface: #182641;
+  --surface-2: #1d2b4a;
+  --surface-3: #22314f;
+  --border: rgb(140 175 235 / 0.12);
+  --border-strong: rgb(140 175 235 / 0.22);
+  --text: #eaf3ff;
+  --text-muted: #a9b8d4;
+  --text-subtle: #93a4c4;
 
-  --primary: #4fb3bd;
-  --primary-hover: #6cc3cb;
-  --primary-fg: #0b1a1c;
-  --primary-soft: rgb(79 179 189 / 0.14);
-  --primary-soft-fg: #8fd3d9;
-  --ring: rgb(79 179 189 / 0.4);
+  --primary: #5a9dff;
+  --primary-hover: #74adff;
+  --primary-fg: #041330;
+  --primary-soft: rgb(35 123 255 / 0.16);
+  --primary-soft-fg: #9cc4ff;
+  --ring: rgb(24 201 232 / 0.5);
+  --blue: #237bff;
+  --cyan: #18c9e8;
 
-  --success: #3fb27a;  --success-soft: rgb(63 178 122 / 0.14);  --success-fg: #74d1a2;
-  --warning: #e0a33e;  --warning-soft: rgb(224 163 62 / 0.14);  --warning-fg: #f0c272;
-  --danger: #e5675d;   --danger-soft: rgb(229 103 93 / 0.15);   --danger-fg: #f39d95;
-  --info: #6f9be0;     --info-soft: rgb(111 155 224 / 0.14);    --info-fg: #a6c2ef;
-  --neutral-soft: rgb(180 179 173 / 0.12); --neutral-fg: #b4b3ad;
+  --success: #3fcb86;  --success-soft: rgb(63 203 134 / 0.14);  --success-fg: #6fe0a6;
+  --warning: #f2b544;  --warning-soft: rgb(242 181 68 / 0.14);  --warning-fg: #f6c86c;
+  --danger: #ff6b6b;   --danger-soft: rgb(255 107 107 / 0.14);  --danger-fg: #ff9a9a;
+  --info: #7aa7ff;     --info-soft: rgb(122 167 255 / 0.14);    --info-fg: #a9c6ff;
+  --neutral-soft: rgb(169 184 212 / 0.12); --neutral-fg: #a9b8d4;
 
   --shadow-color: 0 0 0;
-  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.3);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -12px rgb(0 0 0 / 0.6);
-  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.45), 0 30px 60px -18px rgb(0 0 0 / 0.7);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.045);
-  --lit: linear-gradient(180deg, rgb(255 255 255 / 0.028), rgb(255 255 255 / 0) 96px);
-  --canvas-light: rgb(79 179 189 / 0.06);
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45), 0 8px 20px -14px rgb(0 0 0 / 0.8);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 34px -16px rgb(0 0 0 / 0.85);
+  --shadow-lg: 0 2px 8px rgb(0 0 0 / 0.55), 0 30px 60px -18px rgb(0 0 0 / 0.9);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --lit: linear-gradient(180deg, rgb(120 170 255 / 0.06), rgb(120 170 255 / 0) 110px);
+  --canvas-light: rgb(35 123 255 / 0.2);
 
   --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
   --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
-  --chart-grid: #25262a;
-  --chart-axis: #8f9196;
-  --chart-ink: #7d7f84;
-  --status-good: #3fb27a; --status-warning: #e0a33e; --status-serious: #e07a45; --status-critical: #e5675d;
-  --stage-1: #1d4d52; --stage-2: #256970; --stage-3: #2f8a93; --stage-4: #4fb3bd; --stage-5: #8fd3d9;
+  --chart-1: #5a9dff; --chart-2: #3fcb86; --chart-3: #f2b544; --chart-4: #ff6b6b; --chart-5: #18c9e8; --chart-6: #6f80a6;
+  --chart-grid: rgb(140 175 235 / 0.12);
+  --chart-axis: #93a4c4;
+  --chart-ink: #6f80a6;
+  --series-received: #18c9e8; --seg-delivered: #3fcb86;
+  --status-good: #3fcb86; --status-warning: #f2b544; --status-serious: #ff8f4d; --status-critical: #ff6b6b;
+  --stage-1: #2b4f9e; --stage-2: #2f6fe0; --stage-3: #237bff; --stage-4: #18a7e8; --stage-5: #18c9e8;
+  --spot: rgb(35 123 255 / 0.12); --edge: rgb(24 201 232 / 0.7);
+  --cta-top: #2b7fff; --cta-bottom: #1a5fd6; --cta-fg: #ffffff; --cta-glow: rgb(35 123 255 / 0.65);
 }
 
 /* Typeface swap for everything inside the preview, incl. reused components and portals. */
@@ -401,375 +426,240 @@ html.v2 body { font-feature-settings: normal; background: var(--bg); }
 [dir="rtl"] .v2 .wb-draw { transform-origin: right center; }
 @keyframes v2-flash { from { opacity: 0.55 } to { opacity: 0 } }
 
-/* ═════════════ Cinematic lab (experiment) — active only on /preview/lab ═════════════
-   Three treatments of the Waybill system, selected with <html data-lab="…">. Each keeps
-   Plex, the route signature and the status colours; it changes the palette, the
-   lighting and the motion. Nothing here applies outside the lab page. */
+/* ═════════════ Midnight Logistics layer (approved direction) ═════════════
+   Lighting, depth and motion on top of the tokens above. Rules:
+   - chrome stays quiet; light goes to the route, the main chart, the one call to action
+     and the current place in the navigation;
+   - motion is transform / opacity / stroke-dashoffset only, plays once, and the only
+     continuous motion is on the route (parcels, comets, the live station);
+   - the global prefers-reduced-motion rule stops every animation here; the SVG parcels
+     check it in code. Selectors without .dark apply to both modes. */
 
-@property --lab-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --mn-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
-/* A · Harbour — navy control tower, petrol to teal light, cool paper */
-html.v2[data-lab="harbour"], html[data-lab="harbour"] .v2, .v2 [data-lab="harbour"] {
-  --bg: #f1f2f0; --surface: #fdfdfc; --surface-2: #f6f7f5; --surface-3: #eceeeb;
-  --border: #e1e4e1; --border-strong: #cdd2ce;
-  --text: #0d1826; --text-muted: #3f4a57; --text-subtle: #5f6975;
-  --primary: #0b6e79; --primary-hover: #095c65; --primary-soft: #e0eef0; --primary-soft-fg: #074f57; --ring: rgb(11 110 121 / 0.3);
-  --chart-ink: #7d8794; --chart-grid: #e7e9e6;
-  --hero-1: #091320; --hero-2: #0d2231; --hero-3: #0b4049; --hero-text: #eef5f7; --hero-muted: #9fb6c0; --hero-line: rgb(255 255 255 / 0.1);
-  --lane-a: #4fb8be; --lane-b: #a9e6e2; --parcel: #f3f7f8;
-  --node-1: #8fcfd3; --node-2: #6dbfc5; --node-3: #4fb3bd; --node-4: #2f9ca6; --node-5: #a9e6e2;
-  --cta-top: #138591; --cta-bottom: #0a5e68; --cta-fg: #ffffff; --cta-glow: rgb(11 110 121 / 0.45);
-  --spot: rgb(11 110 121 / 0.09); --edge: rgb(11 110 121 / 0.45);
-  --canvas-light: rgb(255 255 255 / 0.9);
+/* Canvas: an ambient dome of light over the top of the page */
+.dark .v2.wb-canvas, :is(.dark .v2, html.dark.v2) .wb-canvas, .v2.dark.wb-canvas {
+  background: radial-gradient(1200px 600px at 60% -260px, rgb(35 123 255 / 0.2), transparent 70%),
+              radial-gradient(900px 500px at 0% 0%, rgb(24 201 232 / 0.06), transparent 70%),
+              linear-gradient(180deg, #0a1430, var(--bg) 600px);
 }
-/* B · Tidewater — deep petrol, warm paper, a brass thread for the moving parts */
-html.v2[data-lab="tidewater"], html[data-lab="tidewater"] .v2, .v2 [data-lab="tidewater"] {
-  --bg: #f4f1ea; --surface: #fffdf8; --surface-2: #f9f6ef; --surface-3: #eee9df;
-  --border: #e5dfd3; --border-strong: #d3cbbb;
-  --text: #102024; --text-muted: #3e4b4d; --text-subtle: #5e6a6b;
-  --primary: #0a5c66; --primary-hover: #084a52; --primary-soft: #dfecea; --primary-soft-fg: #08474f; --ring: rgb(10 92 102 / 0.3);
-  --brass: #b07a35; --brass-fg: #8a5a1f;
-  --chart-ink: #9a8f7c; --chart-grid: #ebe5da;
-  --hero-1: #042428; --hero-2: #073a40; --hero-3: #0d5d61; --hero-text: #f3f6f2; --hero-muted: #a9c7c6; --hero-line: rgb(255 255 255 / 0.11);
-  --lane-a: #4fc6bb; --lane-b: #e0b06a; --parcel: #e9c07f;
-  --node-1: #9fd8d1; --node-2: #74c6bd; --node-3: #4fb3aa; --node-4: #e0b06a; --node-5: #f0d29f;
-  --cta-top: #0d6f79; --cta-bottom: #07474e; --cta-fg: #ffffff; --cta-glow: rgb(10 92 102 / 0.45);
-  --spot: rgb(176 122 53 / 0.09); --edge: rgb(176 122 53 / 0.5);
-  --canvas-light: rgb(255 252 244 / 0.95);
+html.v2.dark body { background: var(--bg); }
+
+/* Navigation rail: Midnight in both modes; the current station is a lit pill with a
+   blue-to-cyan edge */
+.v2 .wb-rail, .v2.wb-rail { background: linear-gradient(180deg, #0f1b38, #0a1329 75%); border-color: rgb(140 175 235 / 0.1); color: var(--text); }
+.v2 .wb-rail nav[aria-label="Main"] a:not([aria-current]):hover { background: rgb(140 175 235 / 0.05); }
+.v2 .wb-rail nav[aria-label="Main"] a[aria-current="page"] > span:first-child {
+  background: linear-gradient(90deg, rgb(35 123 255 / 0.2), rgb(35 123 255 / 0.06) 85%);
+  border-color: rgb(120 170 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 22px -14px rgb(35 123 255 / 0.9);
 }
-/* C · Night shift — dark-first ink, teal light; the dashboard as a control room */
-html.v2[data-lab="nightshift"], html[data-lab="nightshift"] .v2, .v2 [data-lab="nightshift"] {
-  color-scheme: dark;
-  --bg: #0a0f14; --surface: #10161d; --surface-2: #131a22; --surface-3: #19222c;
-  --border: #1d2731; --border-strong: #2a3642;
-  --text: #e7edf0; --text-muted: #a9b6bf; --text-subtle: #7f8c96;
-  --primary: #3ec1c1; --primary-hover: #63d0cf; --primary-fg: #04201f; --primary-soft: rgb(62 193 193 / 0.14); --primary-soft-fg: #8fe0de; --ring: rgb(62 193 193 / 0.4);
-  --success: #3fb27a; --success-soft: rgb(63 178 122 / 0.14); --success-fg: #74d1a2;
-  --warning: #e0a33e; --warning-soft: rgb(224 163 62 / 0.14); --warning-fg: #f0c272;
-  --danger: #e5675d; --danger-soft: rgb(229 103 93 / 0.15); --danger-fg: #f39d95;
-  --info: #6f9be0; --info-soft: rgb(111 155 224 / 0.14); --info-fg: #a6c2ef;
-  --neutral-soft: rgb(169 182 191 / 0.12); --neutral-fg: #a9b6bf;
-  --status-good: #3fb27a; --status-warning: #e0a33e; --status-serious: #e07a45; --status-critical: #e5675d;
-  --stage-1: #1d4d52; --stage-2: #256970; --stage-3: #2f8a93; --stage-4: #3ec1c1; --stage-5: #9be7e1;
-  --chart-ink: #6c7a84; --chart-grid: #18212a; --chart-axis: #7f8c96;
-  --shadow-color: 0 0 0;
-  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.3); --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.45), 0 14px 30px -14px rgb(0 0 0 / 0.7);
-  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.5), 0 30px 60px -18px rgb(0 0 0 / 0.8);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --lit: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0) 96px);
-  --canvas-light: rgb(62 193 193 / 0.07);
-  --hero-1: #070c11; --hero-2: #0c1a22; --hero-3: #0f3036; --hero-text: #eef5f7; --hero-muted: #93a9b2; --hero-line: rgb(255 255 255 / 0.08);
-  --lane-a: #2fa7a8; --lane-b: #9be7e1; --parcel: #e7f7f6;
-  --node-1: #4b9ea3; --node-2: #4fb2b5; --node-3: #4fc2c2; --node-4: #7fd9d6; --node-5: #b8efe9;
-  --cta-top: #46cdcc; --cta-bottom: #24999a; --cta-fg: #04201f; --cta-glow: rgb(62 193 193 / 0.35);
-  --spot: rgb(62 193 193 / 0.08); --edge: rgb(62 193 193 / 0.55);
+.v2 .wb-rail nav[aria-label="Main"] a[aria-current="page"] > span:first-child::before {
+  content: ""; position: absolute; inset-block: 7px; inset-inline-start: -1px; width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--cyan), var(--blue)); box-shadow: 0 0 10px rgb(24 201 232 / 0.7);
+}
+.v2 .wb-rail nav[aria-label="Main"] a[aria-current="page"] svg { color: #7fd8f0; }
+.v2 .wb-rail nav[aria-label="Main"] a[aria-current="page"] .bg-primary { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+/* Top bar: glass over the canvas */
+.v2 .wb-topbar > header { background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: saturate(140%) blur(10px); }
+/* Account avatar: navy disc, cyan-lit ring (both modes) */
+.v2 [aria-label="Account menu"] > span:first-child {
+  background: linear-gradient(135deg, #22406f, #16294d); color: #cfe6ff; box-shadow: inset 0 0 0 1px rgb(24 201 232 / 0.35), 0 0 12px -4px rgb(24 201 232 / 0.5);
 }
 
-/* The route hero: dark band, radar grid, one slow light sweep on load */
-[data-lab] .lab-hero {
-  position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-xl);
-  background: radial-gradient(900px 300px at 70% -40%, color-mix(in srgb, var(--lane-a) 22%, transparent), transparent 70%),
-              linear-gradient(135deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
-  color: var(--hero-text);
-  border: 1px solid color-mix(in srgb, var(--lane-a) 22%, transparent);
-  box-shadow: 0 30px 60px -34px rgb(4 20 28 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.08);
+/* Cards: Midnight cards are slate-navy, lit from the top with a hairline; Day cards are white */
+:is(.dark .v2, html.dark.v2) .wb-card, :is(.dark .v2, html.dark.v2) [data-slot="card"], :is(.dark .v2, html.dark.v2) :is(.rounded-lg, .rounded-xl).border.bg-surface {
+  background: linear-gradient(180deg, #1d2c4b 0%, #172540 100%);
+  border-color: rgb(140 175 235 / 0.13);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.95);
 }
-[data-lab] .lab-hero::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-              linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px;
-  mask-image: radial-gradient(ellipse 75% 90% at 60% 20%, #000 15%, transparent 75%);
+.v2 [data-slot="card"] { border-radius: var(--r-lg); }
+:is(.dark .v2, html.dark.v2) .wb-table > div.rounded-lg { background: linear-gradient(180deg, #1d2c4b 0%, #172540 160px); border-color: rgb(140 175 235 / 0.13); }
+/* Interactive cards light their edge cyan on hover; no lift */
+.v2 .wb-interactive:hover, .v2 a[data-slot="card"]:hover, .v2 .mn-lit:hover { border-color: color-mix(in srgb, var(--cyan) 38%, transparent); }
+:is(.dark .v2, html.dark.v2) .wb-interactive:hover, :is(.dark .v2, html.dark.v2) a[data-slot="card"]:hover, :is(.dark .v2, html.dark.v2) .mn-lit:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 1px rgb(24 201 232 / 0.1), 0 24px 48px -24px rgb(35 123 255 / 0.6);
 }
-[data-lab] .lab-hero::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.07) 50%, transparent 62%);
-  background-size: 250% 100%; background-position: 130% 0;
-  animation: lab-sweep 2.4s var(--ease-in-out) 0.4s 1 both;
-}
-@keyframes lab-sweep { to { background-position: -130% 0; } }
-[data-lab] .lab-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lab-draw 1.1s var(--ease-out) 0.1s forwards; }
-@keyframes lab-draw { to { stroke-dashoffset: 0; } }
-[data-lab] .lab-flow { stroke-dasharray: 2 12; animation: lab-flow 1.8s linear infinite; }
-@keyframes lab-flow { to { stroke-dashoffset: -28; } }
-[data-lab] .lab-node { opacity: 0; animation: lab-fade 320ms var(--ease-out) forwards; }
-@keyframes lab-fade { to { opacity: 1; } }
-[data-lab] .lab-breathe { transform-box: fill-box; transform-origin: center; animation: lab-breathe 2.6s var(--ease-out) infinite; }
-@keyframes lab-breathe { from { transform: scale(1); opacity: 0.45; } to { transform: scale(2.4); opacity: 0; } }
-[data-lab] .lab-station { transition: background-color var(--dur-quick) var(--ease-out); }
-[data-lab] .lab-station:hover, [data-lab] .lab-station:focus-visible { background: rgb(255 255 255 / 0.06); }
-[data-lab] .lab-chip {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-md);
-  font-size: 12px; color: var(--hero-muted); background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.1);
-  transition: background-color var(--dur-quick), border-color var(--dur-quick), color var(--dur-quick);
-}
-html[data-lab] a.lab-chip:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.22); color: var(--hero-text); }
 
-/* Pointer-lit cards: light follows the pointer; the nearest edge lights on hover. No lift. */
-[data-lab] .lab-lit { position: relative; isolation: isolate; transition: box-shadow 240ms var(--ease-out); }
-[data-lab] .lab-lit::before {
+/* Pointer-lit cards: light follows the pointer; the nearest edge lights on hover */
+.v2 .mn-lit { position: relative; isolation: isolate; transition: box-shadow 260ms var(--ease-out), border-color 260ms var(--ease-out); }
+.v2 .mn-lit::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -60%), var(--spot), transparent 45%);
   opacity: 0; transition: opacity 240ms var(--ease-out);
 }
-[data-lab] .lab-lit::after {
+.v2 .mn-lit::after {
   content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px;
   background: radial-gradient(240px circle at var(--mx, 50%) var(--my, -60%), var(--edge), transparent 60%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0; transition: opacity 240ms var(--ease-out);
 }
-[data-lab] .lab-lit:hover::before, [data-lab] .lab-lit:hover::after { opacity: 1; }
-[data-lab] .lab-lit:hover { box-shadow: var(--highlight), var(--shadow-md); }
-
-/* Night shift only: a slow travelling light around the main card's border, on hover */
-[data-lab="nightshift"] .lab-live-border::after {
-  background: conic-gradient(from var(--lab-angle), transparent 0 72%, var(--primary) 86%, transparent 100%);
-  animation: lab-spin 5s linear infinite paused;
+.v2 .mn-lit:hover::before, .v2 .mn-lit:hover::after { opacity: 1; }
+/* The main chart card: a slow light travels its border while it is pointed at */
+.v2 .mn-live-border:hover::after {
+  background: conic-gradient(from var(--mn-angle), transparent 0 70%, var(--blue) 80%, var(--cyan) 88%, transparent 100%);
+  animation: mn-spin 5s linear infinite; opacity: 0.95;
 }
-[data-lab="nightshift"] .lab-live-border:hover::after { opacity: 0.9; animation-play-state: running; }
-@keyframes lab-spin { to { --lab-angle: 360deg; } }
+@keyframes mn-spin { to { --mn-angle: 360deg; } }
 
-/* Primary call to action: lit gradient, light sweeps across on hover, presses in */
-[data-lab] .lab-cta {
-  position: relative; overflow: hidden; isolation: isolate;
-  background-color: var(--cta-bottom) !important; color: var(--cta-fg) !important;
+/* Buttons. The primary action is lit electric blue with a light sweep on hover and a press;
+   routine buttons stay fast (colour and a 1 px press). One primary per view. */
+.v2 [data-variant="primary"] {
+  overflow: hidden; isolation: isolate;
+  background-color: var(--cta-bottom); color: var(--cta-fg);
   background-image: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 rgb(0 0 0 / 0.15), 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 18px -10px var(--cta-glow);
-  transition: transform 140ms var(--ease-out), box-shadow 220ms var(--ease-out), filter 220ms;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 1px rgb(120 170 255 / 0.3), 0 6px 18px -8px var(--cta-glow);
 }
-[data-lab] .lab-cta::after {
+.v2 [data-variant="primary"]::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.32) 50%, transparent 70%);
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.3) 50%, transparent 70%);
   transform: translateX(-130%);
 }
-[data-lab] .lab-cta:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.15), 0 2px 4px rgb(0 0 0 / 0.16), 0 14px 26px -12px var(--cta-glow); }
-[data-lab] .lab-cta:hover::after { transform: translateX(130%); transition: transform 720ms var(--ease-out); }
-[data-lab] .lab-cta:active { transform: translateY(0) scale(0.98); filter: brightness(0.97); transition-duration: 60ms; }
-[data-lab="tidewater"] .lab-cta { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(224 176 106 / 0.35), 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 18px -10px var(--cta-glow); }
+.v2 [data-variant="primary"]:hover {
+  background-color: var(--cta-bottom); filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 0 0 1px rgb(24 201 232 / 0.55), 0 0 18px -4px rgb(24 201 232 / 0.4), 0 12px 28px -8px var(--cta-glow);
+}
+.v2 [data-variant="primary"]:hover::after { transform: translateX(130%); transition: transform 720ms var(--ease-out); }
+.v2 [data-variant="primary"]:active { filter: brightness(0.97); }
+:is(.dark .v2, html.dark.v2) [data-variant="secondary"] { background: rgb(140 175 235 / 0.06); border-color: rgb(140 175 235 / 0.2); box-shadow: none; }
+:is(.dark .v2, html.dark.v2) [data-variant="secondary"]:hover { background: rgb(140 175 235 / 0.1); border-color: rgb(24 201 232 / 0.4); }
+:is(.dark .v2, html.dark.v2) [data-variant="ghost"]:hover { background: rgb(140 175 235 / 0.08); }
+.v2 :is(a, button, [role="tab"], summary):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
-/* Routine buttons stay fast: colour and a 1 px press only */
-[data-lab] .lab-quiet { transition: background-color 80ms, border-color 80ms, transform 60ms; }
-[data-lab] .lab-quiet:active { transform: translateY(1px); }
+/* Fields: Midnight wells are a step darker than cards so forms read as forms */
+:is(.dark .v2, html.dark.v2) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { background-color: rgb(8 15 36 / 0.55); }
 
-/* Legend buttons, tooltip, active dot, loading lane */
-[data-lab] .lab-legend {
-  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: var(--r-md);
-  font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); background: var(--surface);
-  transition: border-color 140ms, background-color 140ms, opacity 160ms;
-}
-[data-lab] .lab-legend.is-on { border-color: var(--border-strong); background: var(--surface-2); color: var(--text); }
-[data-lab] .lab-dash { background-image: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) !important; }
-[data-lab] .lab-tip {
-  min-width: 210px; border-radius: var(--r-md); padding: 10px 12px; border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: var(--highlight), var(--shadow-lg);
-  animation: lab-tip-in 140ms var(--ease-out);
-}
-@keyframes lab-tip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-[data-lab] .lab-active-dot { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 60%, transparent)); }
-[data-lab] .lab-loading-lane { stroke-dasharray: 0.25 0.75; animation: lab-loading 1.4s var(--ease-in-out) infinite; }
-@keyframes lab-loading { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Tables: quiet header band, faint blue row light, numbers crisp */
+.v2 tbody tr:hover { background-color: color-mix(in srgb, var(--blue) 5%, transparent); }
+:is(.dark .v2, html.dark.v2) tbody tr:hover { background-color: rgb(35 123 255 / 0.07); }
+:is(.dark .v2, html.dark.v2) thead tr { background-color: rgb(140 175 235 / 0.04); }
 
-/* Navigation: the active item carries a lit petrol edge; menus open with a short rise */
-html[data-lab] nav[aria-label="Main"] a[aria-current="page"] > span:first-child { box-shadow: var(--highlight), var(--shadow-sm), inset 2px 0 0 var(--primary); }
-html[data-lab] .anim-pop[data-state="open"] { animation: lab-pop 180ms cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes lab-pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
-html.v2[data-lab="nightshift"] body { background: var(--bg); }
-.lab-scope { color: var(--text); }
+/* Menus, dialogs, tooltips: glass in Midnight */
+:is(.dark .v2, html.dark.v2) :is([role="menu"], [role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper] > div) { border-color: rgb(120 170 255 / 0.2); }
+:is(.dark .v2, html.dark.v2) [role="menu"], :is(.dark .v2, html.dark.v2) [role="listbox"] { background: rgb(20 33 58 / 0.94); backdrop-filter: blur(10px); }
+.v2 .anim-pop[data-state="open"] { animation: mn-pop 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes mn-pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-lab] .lab-flow, [data-lab] .lab-breathe, [data-lab] .lab-loading-lane, [data-lab="nightshift"] .lab-live-border::after { animation: none; }
-  [data-lab] .lab-draw { stroke-dashoffset: 0; animation: none; }
-  [data-lab] .lab-node { opacity: 1; animation: none; }
-  [data-lab] .lab-cta::after { display: none; }
-}
-
-/* Instruments shared by every treatment: figure sparks, the success meter, chart reveal, live dot */
-[data-lab] .lab-spark { color: var(--primary); overflow: visible; }
-[data-lab] .lab-spark.is-cyan { color: var(--cyan, var(--primary)); }
-[data-lab] .lab-spark.is-bad { color: var(--status-critical); }
-[data-lab] .lab-spark-area { opacity: 0; animation: lab-fade 600ms var(--ease-out) 500ms forwards; }
-[data-lab] .lab-meter {
-  position: relative; height: 8px; border-radius: 999px;
-  background: repeating-linear-gradient(90deg, var(--border-strong) 0 1.5px, transparent 1.5px 5px);
-}
-[data-lab] .lab-meter > span {
-  position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px;
-  background: linear-gradient(90deg, var(--blue, var(--primary)), var(--cyan, var(--primary)));
-  transform-origin: left center; animation: lab-grow 1s var(--ease-out) 200ms both;
-}
-[dir="rtl"] [data-lab] .lab-meter > span { transform-origin: right center; }
-[data-lab] .lab-meter > span::after {
-  content: ""; position: absolute; inset-inline-end: -1px; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--text);
-}
-@keyframes lab-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-[data-lab] .lab-reveal { animation: lab-reveal 1.1s var(--ease-out) backwards; }
-@keyframes lab-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-[data-lab] .lab-live-dot { position: relative; width: 6px; height: 6px; border-radius: 999px; background: var(--status-good); }
-[data-lab] .lab-live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: lab-breathe 2.6s var(--ease-out) infinite; }
-.lab-lane-glow, .lab-comet { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  [data-lab] .lab-spark-area { opacity: 1; animation: none; }
-  [data-lab] .lab-meter > span, [data-lab] .lab-reveal, [data-lab] .lab-live-dot::after { animation: none; }
-}
-
-/* D · Midnight Logistics, refined against the three references.
-   1 (premium dashboard): slate-navy cards lit from the top with a hairline, a dashed
-     recessive grid, two glowing series (blue delivered, cyan received), glowing figure
-     sparks, a soft ambient light behind the page.
-   2 (tracking): station markers with icons inside soft halos, delivered in status green,
-     ticked tracks behind progress and between state segments, a glass status strip.
-   3 (network): brighter blue-to-cyan lanes with comets of light travelling them and
-     breathing hubs; a lit glow under the main route.
-   Contrast (WCAG AA, checked): muted #A9B8D4 >= 6.5:1 and subtle #93A4C4 >= 5.2:1 on every
-   card tone; blue as text #5A9DFF >= 4.8:1; white on the button mid-tone 4.6:1. */
-html.v2:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])), html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) .v2, .v2 [data-lab="midnight"] {
-  color-scheme: dark;
-  --bg: #080f24; --surface: #182641; --surface-2: #1d2b4a; --surface-3: #22314f;
-  --border: rgb(140 175 235 / 0.12); --border-strong: rgb(140 175 235 / 0.22);
-  --text: #eaf3ff; --text-muted: #a9b8d4; --text-subtle: #93a4c4;
-  --primary: #5a9dff; --primary-hover: #74adff; --primary-fg: #041330; --primary-soft: rgb(35 123 255 / 0.16); --primary-soft-fg: #9cc4ff; --ring: rgb(24 201 232 / 0.5);
-  --blue: #237bff; --cyan: #18c9e8;
-  --success: #3fcb86; --success-soft: rgb(63 203 134 / 0.14); --success-fg: #6fe0a6;
-  --warning: #f2b544; --warning-soft: rgb(242 181 68 / 0.14); --warning-fg: #f6c86c;
-  --danger: #ff6b6b; --danger-soft: rgb(255 107 107 / 0.14); --danger-fg: #ff9a9a;
-  --info: #7aa7ff; --info-soft: rgb(122 167 255 / 0.14); --info-fg: #a9c6ff;
-  --neutral-soft: rgb(169 184 212 / 0.12); --neutral-fg: #a9b8d4;
-  --status-good: #3fcb86; --status-warning: #f2b544; --status-serious: #ff8f4d; --status-critical: #ff6b6b;
-  --stage-1: #2b4f9e; --stage-2: #2f6fe0; --stage-3: #237bff; --stage-4: #18a7e8; --stage-5: #18c9e8;
-  --chart-ink: #6f80a6; --chart-grid: rgb(140 175 235 / 0.12); --chart-axis: #93a4c4;
-  --series-received: #18c9e8; --seg-delivered: #3fcb86;
-  --shadow-color: 0 0 0;
-  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.35); --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45), 0 8px 20px -14px rgb(0 0 0 / 0.8);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 34px -16px rgb(0 0 0 / 0.85);
-  --shadow-lg: 0 2px 8px rgb(0 0 0 / 0.55), 0 30px 60px -18px rgb(0 0 0 / 0.9);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
-  --lit: linear-gradient(180deg, rgb(120 170 255 / 0.06), rgb(120 170 255 / 0) 110px);
-  --canvas-light: rgb(35 123 255 / 0.12);
-  --hero-1: #050b1d; --hero-2: #0a1634; --hero-3: #0d2557; --hero-text: #eaf3ff; --hero-muted: #a3b5d6; --hero-line: rgb(120 170 255 / 0.16);
-  --lane-a: #237bff; --lane-b: #18c9e8; --parcel: #eaf3ff;
-  --node-1: #6b9bff; --node-2: #3b8aff; --node-3: #2fa6f5; --node-4: #18c9e8; --node-5: #3fcb86;
-  --cta-top: #2b7fff; --cta-bottom: #1a5fd6; --cta-fg: #ffffff; --cta-glow: rgb(35 123 255 / 0.65);
-  --spot: rgb(35 123 255 / 0.12); --edge: rgb(24 201 232 / 0.7);
-}
-html.v2:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) body { background: var(--bg); }
-/* Ambient light: a soft blue dome over the top of the page, darker towards the edges */
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) .v2.wb-canvas {
-  background: radial-gradient(1200px 600px at 60% -260px, rgb(35 123 255 / 0.2), transparent 70%),
-              radial-gradient(900px 500px at 0% 0%, rgb(24 201 232 / 0.06), transparent 70%),
-              linear-gradient(180deg, #0a1430, var(--bg) 600px);
-}
-
-/* Sidebar: a control-centre rail. The current station is a lit pill with a blue-to-cyan edge */
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) .v2 > aside { background: linear-gradient(180deg, #0f1b38, #0a1329 75%); border-color: rgb(140 175 235 / 0.1); }
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) nav[aria-label="Main"] a:not([aria-current]):hover { background: rgb(140 175 235 / 0.05); }
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) nav[aria-label="Main"] a[aria-current="page"] > span:first-child {
-  background: linear-gradient(90deg, rgb(35 123 255 / 0.2), rgb(35 123 255 / 0.06) 85%);
-  border-color: rgb(120 170 255 / 0.22);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 22px -14px rgb(35 123 255 / 0.9);
-}
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) nav[aria-label="Main"] a[aria-current="page"] > span:first-child::before {
-  content: ""; position: absolute; inset-block: 7px; inset-inline-start: -1px; width: 3px; border-radius: 3px;
-  background: linear-gradient(180deg, var(--cyan), var(--blue)); box-shadow: 0 0 10px rgb(24 201 232 / 0.7);
-}
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) nav[aria-label="Main"] a[aria-current="page"] svg { color: #7fd8f0; }
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) nav[aria-label="Main"] a[aria-current="page"] .bg-primary { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) header { background: rgb(8 15 36 / 0.7); backdrop-filter: saturate(140%) blur(10px); }
-
-/* Cards: slate-navy, lit from the top, hairline edge; hover lights the edge cyan */
-[data-lab="midnight"] .wb-card {
-  background: linear-gradient(180deg, #1d2c4b 0%, #172540 100%);
-  border-color: rgb(140 175 235 / 0.13);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.95);
-}
-[data-lab="midnight"] .lab-lit { transition: box-shadow 260ms var(--ease-out), border-color 260ms var(--ease-out); }
-[data-lab="midnight"] .lab-lit:hover {
-  border-color: rgb(24 201 232 / 0.3);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 1px rgb(24 201 232 / 0.1), 0 24px 48px -24px rgb(35 123 255 / 0.6);
-}
-[data-lab="midnight"] .lab-live-border::after {
-  background: conic-gradient(from var(--lab-angle), transparent 0 70%, var(--blue) 80%, var(--cyan) 88%, transparent 100%);
-  animation: lab-spin 5s linear infinite paused;
-}
-[data-lab="midnight"] .lab-live-border:hover::after { opacity: 0.95; animation-play-state: running; }
-
-/* Figure sparks glow; they brighten when the card is pointed at */
-[data-lab="midnight"] .lab-spark-line { filter: drop-shadow(0 0 4px currentColor); }
-[data-lab="midnight"] .lab-spark { opacity: 0.85; transition: opacity 240ms var(--ease-out); }
-[data-lab="midnight"] .lab-lit:hover .lab-spark { opacity: 1; }
-[data-lab="midnight"] .lab-meter { background: repeating-linear-gradient(90deg, rgb(140 175 235 / 0.28) 0 1.5px, transparent 1.5px 5px); }
-[data-lab="midnight"] .lab-meter > span { box-shadow: 0 0 14px -2px rgb(35 123 255 / 0.8); }
-
-/* Hero: the shipment network behind the route */
-[data-lab="midnight"] .lab-hero {
+/* The route band (dashboard): dark in both modes */
+.v2 .mn-hero {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-xl); color: var(--hero-text);
   background: radial-gradient(700px 260px at 80% -30%, rgb(24 201 232 / 0.18), transparent 70%),
               radial-gradient(640px 320px at 10% 120%, rgb(35 123 255 / 0.24), transparent 70%),
               linear-gradient(135deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
-  border-color: rgb(120 170 255 / 0.24);
+  border: 1px solid rgb(120 170 255 / 0.24);
   box-shadow: 0 34px 80px -40px rgb(35 123 255 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
-[data-lab="midnight"] .lab-hero::before {
+.v2 .mn-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
   background: radial-gradient(circle, rgb(140 185 255 / 0.2) 1px, transparent 1.6px) 0 0 / 20px 20px;
   mask-image: radial-gradient(ellipse 85% 95% at 55% 35%, #000 10%, transparent 78%);
 }
-.lab-network { display: none; }
-[data-lab="midnight"] .lab-network { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-[data-lab="midnight"] .lab-arc { fill: none; stroke-width: 1.2; stroke-opacity: 0.38; filter: drop-shadow(0 0 3px rgb(24 201 232 / 0.55)); }
-[data-lab="midnight"] .lab-comet {
-  display: inline; fill: none; stroke: #c8f3ff; stroke-width: 2; stroke-linecap: round;
-  stroke-dasharray: 0.07 1.5; stroke-dashoffset: 0.07; animation: lab-comet 7s linear infinite;
+.v2 .mn-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.07) 50%, transparent 62%);
+  background-size: 250% 100%; background-position: 130% 0;
+  animation: mn-sweep 2.4s var(--ease-in-out) 0.4s 1 both;
+}
+@keyframes mn-sweep { to { background-position: -130% 0; } }
+.v2 .mn-network { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.v2 .mn-arc { fill: none; stroke-width: 1.2; stroke-opacity: 0.38; filter: drop-shadow(0 0 3px rgb(24 201 232 / 0.55)); }
+.v2 .mn-comet {
+  fill: none; stroke: #c8f3ff; stroke-width: 2; stroke-linecap: round;
+  stroke-dasharray: 0.07 1.5; stroke-dashoffset: 0.07; animation: mn-comet 7s linear infinite;
   filter: drop-shadow(0 0 4px var(--cyan)) drop-shadow(0 0 8px rgb(35 123 255 / 0.8));
 }
-@keyframes lab-comet { to { stroke-dashoffset: -1.5; } }
-[data-lab="midnight"] .lab-netdot { fill: #d6ecff; filter: drop-shadow(0 0 4px var(--cyan)); }
-[data-lab="midnight"] .lab-nethalo { fill: var(--cyan); animation-duration: 3.4s; }
-[data-lab="midnight"] .lab-lane-glow { display: inline; stroke-opacity: 0.22; filter: blur(4px); }
-[data-lab="midnight"] .lab-draw:not(.lab-spark-line):not(.lab-lane-glow) { filter: drop-shadow(0 0 6px rgb(24 201 232 / 0.6)); }
-[data-lab="midnight"] .lab-marker { filter: drop-shadow(0 0 6px rgb(35 123 255 / 0.45)); }
-[data-lab="midnight"] .lab-parcel rect { filter: drop-shadow(0 0 5px rgb(24 201 232 / 0.85)); }
-[data-lab="midnight"] .lab-station { transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
-[data-lab="midnight"] .lab-station:hover, [data-lab="midnight"] .lab-station:focus-visible {
-  background: rgb(120 170 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(120 170 255 / 0.18); backdrop-filter: blur(6px);
+@keyframes mn-comet { to { stroke-dashoffset: -1.5; } }
+.v2 .mn-netdot { fill: #d6ecff; filter: drop-shadow(0 0 4px var(--cyan)); }
+.v2 .mn-nethalo { fill: var(--cyan); }
+.v2 .mn-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mn-draw 1.1s var(--ease-out) 0.1s forwards; }
+@keyframes mn-draw { to { stroke-dashoffset: 0; } }
+.v2 .mn-route { filter: drop-shadow(0 0 6px rgb(24 201 232 / 0.6)); }
+.v2 .mn-lane-glow { stroke-opacity: 0.22; filter: blur(4px); }
+.v2 .mn-flow { stroke-dasharray: 2 12; animation: mn-flow 1.8s linear infinite; }
+@keyframes mn-flow { to { stroke-dashoffset: -28; } }
+.v2 .mn-node { opacity: 0; animation: mn-fade 320ms var(--ease-out) forwards; }
+@keyframes mn-fade { to { opacity: 1; } }
+.v2 .mn-marker { filter: drop-shadow(0 0 6px rgb(35 123 255 / 0.45)); }
+.v2 .mn-parcel rect { filter: drop-shadow(0 0 5px rgb(24 201 232 / 0.85)); }
+.v2 .mn-breathe { transform-box: fill-box; transform-origin: center; animation: mn-breathe 2.6s var(--ease-out) infinite; }
+@keyframes mn-breathe { from { transform: scale(1); opacity: 0.45; } to { transform: scale(2.4); opacity: 0; } }
+.v2 .mn-station { transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+.v2 .mn-station:hover, .v2 .mn-station:focus-visible { background: rgb(120 170 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(120 170 255 / 0.18); }
+.v2 .mn-hero-foot { background: rgb(5 11 29 / 0.45); backdrop-filter: blur(8px); }
+.v2 .mn-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-md);
+  font-size: 12px; color: var(--hero-muted); background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.1);
+  transition: background-color var(--dur-quick), border-color var(--dur-quick), color var(--dur-quick);
 }
-[data-lab="midnight"] .lab-hero-foot { background: rgb(5 11 29 / 0.45); backdrop-filter: blur(8px); }
+.v2 a.mn-chip:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(24 201 232 / 0.4); color: var(--hero-text); }
+@media (max-width: 1023.98px) {
+  .v2 .mn-network { opacity: 0.55; mask-image: linear-gradient(180deg, #000 0 22%, transparent 42%); }
+}
 
-/* Charts: two glowing series, dashed recessive grid, solid crosshair, glass tooltip */
-[data-lab="midnight"] .recharts-area-curve { filter: drop-shadow(0 0 6px rgb(35 123 255 / 0.6)); }
-[data-lab="midnight"] .recharts-line-curve { stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 5px rgb(24 201 232 / 0.55)); }
-[data-lab="midnight"] .recharts-cartesian-grid line { stroke-dasharray: 3 5; }
-[data-lab="midnight"] .recharts-tooltip-cursor { stroke: rgb(156 196 255 / 0.4); stroke-dasharray: none; }
-[data-lab="midnight"] .lab-active-dot.is-received { filter: drop-shadow(0 0 6px rgb(24 201 232 / 0.8)); }
-[data-lab="midnight"] .lab-dash { background-image: none !important; }
-[data-lab="midnight"] .lab-tip { background: rgb(14 26 52 / 0.88); border-color: rgb(120 170 255 / 0.26); backdrop-filter: blur(8px); }
-[data-lab="midnight"] .lab-legend { background: rgb(140 175 235 / 0.05); }
-[data-lab="midnight"] .lab-legend.is-on { border-color: rgb(24 201 232 / 0.45); box-shadow: 0 0 14px -6px var(--cyan); }
+/* Charts: the lead series glows in Midnight; dashed recessive grid; solid crosshair; glass tooltip */
+:is(.dark .v2, html.dark.v2) .recharts-area-curve { filter: drop-shadow(0 0 6px rgb(35 123 255 / 0.55)); }
+:is(.dark .v2, html.dark.v2) .mn-chart .recharts-line-curve { filter: drop-shadow(0 0 5px rgb(24 201 232 / 0.5)); }
+.v2 .recharts-cartesian-grid line { stroke-dasharray: 3 5; }
+.v2 .recharts-tooltip-cursor { stroke-dasharray: none; }
+.v2 .mn-legend {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: var(--r-md);
+  font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, transparent);
+  transition: border-color 140ms, background-color 140ms, opacity 160ms;
+}
+.v2 .mn-legend.is-on { border-color: color-mix(in srgb, var(--cyan) 45%, transparent); color: var(--text); box-shadow: 0 0 14px -6px var(--cyan); }
+.v2 .mn-tip {
+  min-width: 210px; border-radius: var(--r-md); padding: 10px 12px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: var(--highlight), var(--shadow-lg);
+  animation: mn-tip-in 140ms var(--ease-out);
+}
+@keyframes mn-tip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.v2 .mn-active-dot { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 60%, transparent)); }
+.v2 .mn-reveal { animation: mn-reveal 1.1s var(--ease-out) backwards; }
+@keyframes mn-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.v2 .mn-loading-lane { stroke-dasharray: 0.25 0.75; animation: mn-loading 1.4s var(--ease-in-out) infinite; }
+@keyframes mn-loading { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Figure instruments: trend sparks, the success meter, the live dot */
+.v2 .mn-spark { color: var(--primary); overflow: visible; opacity: 0.9; transition: opacity 240ms var(--ease-out); }
+.v2 .mn-spark.is-cyan { color: var(--cyan); }
+.v2 .mn-spark.is-bad { color: var(--status-critical); }
+.v2 .mn-lit:hover .mn-spark { opacity: 1; }
+:is(.dark .v2, html.dark.v2) .mn-spark-line { filter: drop-shadow(0 0 4px currentColor); }
+.v2 .mn-spark-area { opacity: 0; animation: mn-fade 600ms var(--ease-out) 500ms forwards; }
+.v2 .mn-meter {
+  position: relative; height: 8px; border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--border-strong) 0 1.5px, transparent 1.5px 5px);
+}
+.v2 .mn-meter > span {
+  position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  transform-origin: left center; animation: mn-grow 1s var(--ease-out) 200ms both;
+  box-shadow: 0 0 14px -2px color-mix(in srgb, var(--blue) 80%, transparent);
+}
+[dir="rtl"] .v2 .mn-meter > span { transform-origin: right center; }
+.v2 .mn-meter > span::after { content: ""; position: absolute; inset-inline-end: -1px; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--text); }
+@keyframes mn-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.v2 .mn-live-dot { position: relative; width: 6px; height: 6px; border-radius: 999px; background: var(--status-good); }
+.v2 .mn-live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: mn-breathe 2.6s var(--ease-out) infinite; }
 
 /* State bar and progress tracks: ticked gaps, like a tracking timeline */
-[data-lab="midnight"] .wb-segbar {
-  height: 12px; gap: 5px; border-radius: 3px;
-  background: repeating-linear-gradient(90deg, rgb(140 175 235 / 0.35) 0 1px, transparent 1px 3px);
-}
-[data-lab="midnight"] .wb-segbar > span { border-radius: 2px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
-[data-lab="midnight"] .lab-track { background: repeating-linear-gradient(90deg, rgb(140 175 235 / 0.22) 0 1px, transparent 1px 4px); }
+.v2 .wb-segbar { height: 12px; gap: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-subtle) 40%, transparent) 0 1px, transparent 1px 3px); }
+.v2 .wb-segbar > span { border-radius: 2px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.v2 .mn-track { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-subtle) 30%, transparent) 0 1px, transparent 1px 4px); }
 
-/* Tables: rows light faintly; numbers stay crisp */
-[data-lab="midnight"] tbody tr:hover { background: rgb(35 123 255 / 0.07) !important; }
-
-/* Buttons: the one call to action is lit electric blue; routine ones are glass */
-[data-lab="midnight"] .lab-cta { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 1px rgb(120 170 255 / 0.35), 0 8px 22px -8px var(--cta-glow); }
-[data-lab="midnight"] .lab-cta:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 0 0 1px rgb(24 201 232 / 0.6), 0 0 18px -4px rgb(24 201 232 / 0.45), 0 14px 32px -8px var(--cta-glow); }
-[data-lab="midnight"] .lab-quiet { background: rgb(140 175 235 / 0.06) !important; border-color: rgb(140 175 235 / 0.2) !important; color: var(--text) !important; }
-[data-lab="midnight"] .lab-quiet:hover { background: rgb(140 175 235 / 0.1) !important; border-color: rgb(24 201 232 / 0.4) !important; }
-[data-lab="midnight"] :is(a, button):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-  [data-lab="midnight"] .lab-live-border::after { animation: none; }
-  [data-lab="midnight"] .lab-comet { display: none; }
+/* Leftovers from the current design's hard-coded colours, mapped into the palette */
+.v2 .fixed[class*="bg-[#0d1424]"] {
+  background: linear-gradient(180deg, #16284f, #0e1a38); border-color: rgb(120 170 255 / 0.28);
+  box-shadow: 0 0 0 1px rgb(24 201 232 / 0.12), 0 18px 40px -16px rgb(0 0 0 / 0.8), 0 0 24px -10px rgb(35 123 255 / 0.6);
 }
-/* Phones and tablets: the stations stack, so the network stays in the header band and fades out */
-@media (max-width: 1023.98px) {
-  [data-lab="midnight"] .lab-network { opacity: 0.55; mask-image: linear-gradient(180deg, #000 0 22%, transparent 42%); }
-}
-/* The account avatar joins the palette: navy disc, cyan-lit ring */
-html:is([data-lab="midnight"], :has(.lab-scope[data-lab="midnight"])) header [aria-label="Account menu"] > span:first-child {
-  background: linear-gradient(135deg, #22406f, #16294d); color: #cfe6ff; box-shadow: inset 0 0 0 1px rgb(24 201 232 / 0.35), 0 0 12px -4px rgb(24 201 232 / 0.6);
-}
+html.v2 [class*="dark:bg-[#e8ebf1]"] { background: #0e1a38; color: #eaf3ff; box-shadow: inset 0 0 0 1px rgb(120 170 255 / 0.25), var(--shadow-md); }
+.v2 [class*="from-[#d1fae5]"] { background: linear-gradient(135deg, #22406f, #16294d); color: #cfe6ff; box-shadow: inset 0 0 0 1px rgb(24 201 232 / 0.3); }
+/* Dialogs: the shared keyframes also translate by -50% while Tailwind's `translate` already
+   centres the dialog, so it opened from the left for 200 ms. In the preview it rises in place. */
+.v2 .anim-dialog[data-state="open"] { animation: mn-dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.v2 .anim-dialog[data-state="closed"] { animation: mn-dialog-out 140ms ease-in forwards; }
+@keyframes mn-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes mn-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+/* Table codes and figures never break mid-value */
+.v2 td :is(.font-mono, .wb-code, .tabular) { white-space: nowrap; }

@@ -1,6 +1,8 @@
 "use client";
 // Client islands for DataTable: row navigation, bulk selection, filters, column menu.
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { withinPreview } from "@/lib/preview-path";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Columns3, Loader2, Search, X } from "lucide-react";
@@ -11,7 +13,7 @@ import { Menu, MenuContent, MenuLabel, MenuTrigger } from "@/components/ui/overl
 
 /* ─── URL helpers ─── */
 function useUrlState() {
-  const router = useRouter();
+  const router = useAppRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, start] = useTransition();
@@ -29,14 +31,14 @@ function useUrlState() {
 
 /* ─── Row navigation ─── */
 export function RowLink({ href, id, children }: { href: string; id: string; children: React.ReactNode }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const sel = useContext(SelectionCtx);
   return (
     <tr
       data-selected={sel?.selected.has(id) || undefined}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a,button,input,label")) return;
-        if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
+        if (e.metaKey || e.ctrlKey) window.open(withinPreview(location.pathname, href), "_blank");
         else router.push(href);
       }}
       className="cursor-pointer transition-colors duration-100 hover:bg-surface-2 data-[selected]:bg-primary-soft/50"

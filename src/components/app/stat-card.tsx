@@ -40,7 +40,7 @@ export function StatCard({
     <FadeIn
       index={index}
       className={cn(
-        "group relative h-full overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-200",
+        "wb-card group relative h-full overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-200",
         href && "hover:-translate-y-px hover:border-border-strong hover:shadow-md",
       )}
     >

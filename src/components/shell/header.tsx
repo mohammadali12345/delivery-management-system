@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { Bell, ChevronRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, UserRound } from "lucide-react";
@@ -42,7 +43,7 @@ function Breadcrumbs() {
 }
 
 function GlobalSearch({ enabled }: { enabled: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

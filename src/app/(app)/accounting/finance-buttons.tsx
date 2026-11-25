@@ -2,7 +2,7 @@
 // Client buttons for the accounting screens. Every action goes to a server action
 // that re-checks permissions and the posting switch.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Calculator, Check, Lock, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Tip } from "@/components/ui/overlays";
 import { createDraftAction, openSettlementAction } from "./actions";
 
 export function PrepareDraftButton({ merchantId, currency, existingId }: { merchantId: string; currency: "USD" | "LBP"; existingId?: string | null }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   if (existingId) {
     return <Button size="sm" variant="secondary" onClick={() => router.push(`/accounting/advances/${existingId}`)}>Open draft</Button>;
@@ -38,7 +38,7 @@ export function PrepareDraftButton({ merchantId, currency, existingId }: { merch
 }
 
 export function PrepareSettlementButton({ driverId, currency, existingId }: { driverId: string; currency: "USD" | "LBP"; existingId?: string | null }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   if (existingId) {
     return <Button size="sm" variant="secondary" onClick={() => router.push(`/accounting/settlements/${existingId}`)}>Open {currency}</Button>;

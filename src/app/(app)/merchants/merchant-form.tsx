@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ type Values = {
 };
 
 export function MerchantForm({ initial, id, zones }: { initial?: Partial<Values>; id?: string; zones: { id: string; name: string }[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [v, setV] = useState<Values>({
     code: "", name: "", contactName: "", phone: "", email: "", address: "", zoneId: "", defaultCurrency: "USD", status: "ACTIVE", notes: "", ...initial,
   });

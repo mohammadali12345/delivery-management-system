@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { PackageCheck, PackageX } from "lucide-react";
 import { toast } from "sonner";
 import { markFoundAction, markLostAction } from "@/app/(app)/batches/actions";
@@ -9,7 +9,7 @@ import { ConfirmationDialog } from "@/components/app/form";
 
 /** Supervisor decisions on a missing package: found in the warehouse, or lost. */
 export function MissingActions({ id, holder, alreadyAdvanced }: { id: string; holder: string | null; alreadyAdvanced: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const done = (msg: string) => {
     toast.success(msg);
     router.refresh();

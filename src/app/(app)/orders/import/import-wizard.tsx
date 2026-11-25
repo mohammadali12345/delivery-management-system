@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { CircleCheck, Download, FileSpreadsheet, TriangleAlert, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import type { ImportPreview } from "@/server/modules/orders/import";
@@ -18,7 +18,7 @@ function newKey() {
 }
 
 export function ImportWizard({ merchants }: { merchants: { id: string; name: string; code: string }[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [merchantId, setMerchantId] = useState("");

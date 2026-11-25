@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { CheckCheck, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Money } from "@/domain/money";
@@ -15,7 +15,7 @@ import { confirmSettlementAction, voidSettlementAction } from "../../actions";
  * difference before confirming. Confirming posts, so it is locked while posting is off.
  */
 export function CashCount({ id, currency, expected, enabled, canConfirm }: { id: string; currency: "USD" | "LBP"; expected: string; enabled: boolean; canConfirm: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [received, setReceived] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,7 +75,7 @@ export function CashCount({ id, currency, expected, enabled, canConfirm }: { id:
 }
 
 export function VoidSettlement({ id }: { id: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <ConfirmationDialog
       trigger={<Button variant="secondary"><Trash2 /> Void</Button>}

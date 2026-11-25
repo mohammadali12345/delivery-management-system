@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Truck, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { assignAction, unassignAction } from "@/app/(app)/batches/actions";
@@ -23,7 +23,7 @@ function summarise(r: { assigned: number; reassigned: number; skipped: { trackin
  */
 export function AssignBar({ drivers }: { drivers: { id: string; name: string; load: number }[] }) {
   const sel = useSelection();
-  const router = useRouter();
+  const router = useAppRouter();
   const [driver, setDriver] = useState("");
   const [busy, setBusy] = useState(false);
   const [needReason, setNeedReason] = useState<string[]>([]);
@@ -86,7 +86,7 @@ export function AssignBar({ drivers }: { drivers: { id: string; name: string; lo
 /** Takes assigned-but-not-loaded packages out of their run. */
 export function UnassignButton() {
   const sel = useSelection();
-  const router = useRouter();
+  const router = useAppRouter();
   if (!sel) return null;
   const ids = [...sel.selected];
   return (

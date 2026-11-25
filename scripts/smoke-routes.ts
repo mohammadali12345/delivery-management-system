@@ -81,6 +81,9 @@ for (const role of ROLES) {
 ids["/driver/orders/[id]"] = await one(`select id from orders where "driverId"=$1 limit 1`, [users.get("DRIVER")]);
 ids["/portal/orders/[id]"] = await one(`select o.id from orders o join users u on u."merchantId"=o."merchantId" where u.id=$1 limit 1`, [users.get("MERCHANT")]);
 
+// Preview twins use the same sample records as the screens they preview.
+for (const [key, id] of Object.entries({ ...ids })) if (!key.startsWith("/preview")) ids[`/preview${key}`] ??= id;
+
 type Outcome = "page" | "denied" | "not-found" | "error";
 async function hit(path: string, role: Role): Promise<{ outcome: Outcome; status: number }> {
   const res = await fetch(BASE + path, { redirect: "manual", headers: { cookie: `dms_session=${tokens.get(role)}` } });

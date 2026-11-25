@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Inbox, PackageCheck, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -14,7 +14,7 @@ type Incoming = { id: string; code: string; merchantName: string; assigneeName: 
 
 /** Pick the pickup batches being handed over, then open one receipt for all of them. */
 export function StartReceipt({ incoming, basePath = "/warehouse/receive" }: { incoming: Incoming[]; basePath?: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState<"batches" | "exceptions" | null>(null);
   const total = incoming.filter((b) => selected.has(b.id)).reduce((a, b) => a + b.inbound, 0);

@@ -3,7 +3,7 @@
 // merchant repays what they owe, merchant credit paid out). The server re-checks
 // permissions, the posting switch and the limit.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { toast } from "sonner";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/domain/finance-policy";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ function newId() {
 export function BalancePaymentButton({
   kind, partyId, partyName, currency, limit, methods, enabled,
 }: { kind: Kind; partyId: string; partyName: string; currency: "USD" | "LBP"; limit: string; methods: readonly PaymentMethod[]; enabled: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [amount, setAmount] = useState(limit);

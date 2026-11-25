@@ -50,7 +50,7 @@ export const NAV: NavGroup[] = [
 /** Labels for breadcrumb segments. */
 export const SEGMENT_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
-  preview: "Design preview",
+  preview: "Midnight preview",
   orders: "Orders",
   new: "New",
   pickup: "Pickup",

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { Banknote, House, Package, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { stripPreview } from "@/lib/preview-path";
 
 const ITEMS = [
   { href: "/driver", label: "Today", Icon: House },
@@ -14,7 +15,7 @@ const ITEMS = [
 ];
 
 export function BottomNav() {
-  const path = usePathname();
+  const path = stripPreview(usePathname());
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md" aria-label="Driver">
       <ul className="mx-auto grid max-w-lg grid-cols-4">

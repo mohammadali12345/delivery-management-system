@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { CheckCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/domain/finance-policy";
@@ -19,7 +19,7 @@ function newId() {
 }
 
 export function DiscardDraft({ id }: { id: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <ConfirmationDialog
       trigger={<Button variant="secondary"><Trash2 /> Discard draft</Button>}
@@ -41,7 +41,7 @@ export function DiscardDraft({ id }: { id: string }) {
 /** Bulk bar on the draft's order list: take selected orders out of the draft. */
 export function RemoveFromDraftBar({ id }: { id: string }) {
   const sel = useSelection();
-  const router = useRouter();
+  const router = useAppRouter();
   if (!sel) return null;
   const ids = [...sel.selected];
   return (
@@ -68,7 +68,7 @@ type Offset = { id: string; code: string; reason: string; remaining: string };
 
 /** Approve (posts the journal), optionally offsetting approved adjustments. */
 export function ApproveAdvance({ id, currency, offsets, dueBeforeOffsets }: { id: string; currency: string; offsets: Offset[]; dueBeforeOffsets: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -115,7 +115,7 @@ export function ApproveAdvance({ id, currency, offsets, dueBeforeOffsets }: { id
 
 /** Records a real payment to the merchant. The payment id makes a retry safe. */
 export function RecordPayment({ id, currency, remaining, methods }: { id: string; currency: "USD" | "LBP"; remaining: string; methods: readonly PaymentMethod[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [amount, setAmount] = useState(remaining);

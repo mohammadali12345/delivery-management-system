@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Check, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { ADJUSTMENT_TYPE_LABEL } from "@/lib/labels";
@@ -15,7 +15,7 @@ type Type = keyof typeof ADJUSTMENT_TYPE_LABEL;
 const COUNTERS = { COD_CLEARING: "COD clearing", REVENUE_DELIVERY: "Delivery fee revenue", REVENUE_RETURN: "Return fee revenue", WRITE_OFF: "Write-off (expense)" } as const;
 
 export function RequestAdjustment({ merchants, preset }: { merchants: { id: string; name: string }[]; preset?: { merchantId: string; currency: "USD" | "LBP"; orderId: string; tracking: string; type: Type; label?: string } }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [merchantId, setMerchant] = useState(preset?.merchantId ?? "");
@@ -97,7 +97,7 @@ export function RequestAdjustment({ merchants, preset }: { merchants: { id: stri
 }
 
 export function DecideAdjustment({ id, code, canApprove, ownRequest }: { id: string; code: string; canApprove: boolean; ownRequest: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   if (ownRequest) return <span className="text-[12px] text-subtle">Your request — another approver decides</span>;
   return (
     <span className="flex justify-end gap-1.5">

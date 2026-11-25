@@ -3,7 +3,7 @@
 // until the server answers, so a retry after a dropped connection replays the same
 // action instead of recording it twice.
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { CircleCheck, Clock, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { deliveryOutcomeAction } from "@/app/(app)/batches/actions";
@@ -38,7 +38,7 @@ export function DeliveryPanel(props: {
   cancelRequested: boolean;
   reasons: { failed: readonly string[]; cancel: readonly string[]; codDiff: readonly string[] };
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
   const [amount, setAmount] = useState(props.cod);

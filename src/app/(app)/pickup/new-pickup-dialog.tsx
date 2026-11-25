@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export function NewPickupDialog({
   /** Set for pickup employees: they can only open batches for themselves. */
   self?: { id: string; name: string };
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [merchantId, setMerchantId] = useState("");
   const [assigneeId, setAssigneeId] = useState(self?.id ?? employees[0]?.id ?? "");

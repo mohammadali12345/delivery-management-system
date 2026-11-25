@@ -4,7 +4,7 @@
 // that never truncate the batch code, grouped by pickup employee, and a sticky bar
 // with the selection total and the two actions.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/shell/use-app-router";
 import { Inbox, PackageCheck, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -16,7 +16,7 @@ import { Empty } from "./ui";
 type Incoming = { id: string; code: string; merchantName: string; assigneeName: string; closedAt: string | null; inbound: number };
 
 export function StartReceiptV2({ incoming, basePath }: { incoming: Incoming[]; basePath: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState<"batches" | "exceptions" | null>(null);
   const chosen = incoming.filter((b) => selected.has(b.id));

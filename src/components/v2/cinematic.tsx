@@ -1,29 +1,15 @@
 "use client";
-// Waybill "cinematic" layer (experiment). Reuses the sign-in route language — a lit
+// Midnight Logistics motion layer (approved direction, used by the dashboard). Reuses the sign-in route language — a lit
 // lane with a flowing dash, parcels easing along it, live stations — on the
 // dashboard. Rules: transform / opacity / stroke-dashoffset only; one draw-in on
 // load; the only continuous motion is the parcels and the live station, and both
 // stop under prefers-reduced-motion. Data and links come from the caller.
 import Link from "next/link";
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { cloneElement, isValidElement, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { Area, ComposedChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
 import { Num } from "./motion";
-
-/* ───────── Treatment switch (scoped to the lab page) ───────── */
-
-/** Puts the chosen treatment on <html data-lab> while this page is open; removed on leave. */
-export function LabTheme({ treatment }: { treatment: string }) {
-  useEffect(() => {
-    const el = document.documentElement;
-    el.dataset.lab = treatment;
-    return () => {
-      delete el.dataset.lab;
-    };
-  }, [treatment]);
-  return null;
-}
 
 /* ───────── Pointer-lit surface ───────── */
 
@@ -41,7 +27,7 @@ export function Lit({ className, children, as: As = "div", href }: { className?:
       el.style.setProperty("--my", `${e.clientY - r.top}px`);
     });
   };
-  const cls = cn("lab-lit", className);
+  const cls = cn("mn-lit", className);
   if (href) return <Link href={href} ref={(n) => { ref.current = n; }} onPointerMove={move} className={cls}>{children}</Link>;
   return <As ref={(n: HTMLElement | null) => { ref.current = n; }} onPointerMove={move} className={cls}>{children}</As>;
 }
@@ -67,7 +53,7 @@ const NETWORK = {
 
 function Parcel({ dur, begin }: { dur: number; begin: number }) {
   return (
-    <g className="lab-parcel">
+    <g className="mn-parcel">
       <g transform="translate(-6 -6)">
         <rect width="12" height="12" rx="2.5" fill="var(--parcel)" />
         <path d="M0 4.5h12M6 0v4.5" stroke="var(--hero-1)" strokeOpacity=".35" strokeWidth="1.2" />
@@ -88,22 +74,22 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
   const [hover, setHover] = useState<number | null>(null);
   const live = exceptions.filter((e) => e.count > 0);
   return (
-    <section className="lab-hero" aria-label="Shipment pipeline">
+    <section className="mn-hero" aria-label="Shipment pipeline">
       {/* Shipment-network atmosphere (shown by treatments that use it): faint lanes between hubs */}
-      <svg className="lab-network" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <svg className="mn-network" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <defs>
-          <linearGradient id="lab-net-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0">
+          <linearGradient id="mn-net-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0">
             <stop offset="0" stopColor="var(--lane-a)" />
             <stop offset="0.5" stopColor="var(--lane-b)" />
             <stop offset="1" stopColor="var(--lane-a)" />
           </linearGradient>
         </defs>
-        {NETWORK.arcs.map((d) => <path key={d} d={d} stroke="url(#lab-net-g)" className="lab-arc" />)}
-        {!reduce && NETWORK.arcs.map((d, i) => <path key={`c${d}`} d={d} pathLength={1} className="lab-comet" style={{ animationDelay: `${-i * 1.7}s`, animationDuration: `${6 + (i % 3) * 1.5}s` }} />)}
+        {NETWORK.arcs.map((d) => <path key={d} d={d} stroke="url(#mn-net-g)" className="mn-arc" />)}
+        {!reduce && NETWORK.arcs.map((d, i) => <path key={`c${d}`} d={d} pathLength={1} className="mn-comet" style={{ animationDelay: `${-i * 1.7}s`, animationDuration: `${6 + (i % 3) * 1.5}s` }} />)}
         {NETWORK.hubs.map(([x, y], i) => (
           <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
-            {!reduce && <circle r="5" className="lab-nethalo lab-breathe" style={{ animationDelay: `${i * 0.5}s` }} />}
-            <circle r="2.4" className="lab-netdot" />
+            {!reduce && <circle r="5" className="mn-nethalo mn-breathe" style={{ animationDelay: `${i * 0.5}s` }} />}
+            <circle r="2.4" className="mn-netdot" />
           </g>
         ))}
       </svg>
@@ -121,25 +107,25 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
       <div className="relative hidden px-3 lg:block">
         <svg viewBox="0 0 1000 128" className="block h-auto w-full" aria-hidden>
           <defs>
-            <linearGradient id="lab-lane" x1="0" x2="1">
+            <linearGradient id="mn-lane" x1="0" x2="1">
               <stop offset="0" stopColor="var(--lane-a)" stopOpacity="0.35" />
               <stop offset="0.55" stopColor="var(--lane-a)" />
               <stop offset="1" stopColor="var(--lane-b)" />
             </linearGradient>
           </defs>
           <path d={PATH} fill="none" stroke="var(--hero-line)" strokeWidth="2" />
-          <path d={PATH} fill="none" stroke="url(#lab-lane)" strokeWidth="9" strokeLinecap="round" pathLength={1} className="lab-draw lab-lane-glow" />
-          <path d={PATH} fill="none" stroke="url(#lab-lane)" strokeWidth="2.5" strokeLinecap="round" pathLength={1} className="lab-draw" />
-          {!reduce && <path d={PATH} fill="none" stroke="var(--lane-b)" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" className="lab-flow" />}
+          <path d={PATH} fill="none" stroke="url(#mn-lane)" strokeWidth="9" strokeLinecap="round" pathLength={1} className="mn-draw mn-lane-glow" />
+          <path d={PATH} fill="none" stroke="url(#mn-lane)" strokeWidth="2.5" strokeLinecap="round" pathLength={1} className="mn-draw mn-route" />
+          {!reduce && <path d={PATH} fill="none" stroke="var(--lane-b)" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" className="mn-flow" />}
           {!reduce && [0, 3.4, 6.8].map((b) => <Parcel key={b} dur={10.2} begin={-b} />)}
           {stages.map((s, i) => {
             const on = hover === i;
             const isLive = s.key === liveKey && s.count > 0;
             return (
-              <g key={s.key} transform={`translate(${XS[i]} ${Y})`} className="lab-node" style={{ animationDelay: `${180 + i * 90}ms` }}>
+              <g key={s.key} transform={`translate(${XS[i]} ${Y})`} className="mn-node" style={{ animationDelay: `${180 + i * 90}ms` }}>
                 <circle r="23" fill={`var(--node-${i + 1})`} opacity={on ? 0.24 : 0.1} style={{ transition: "opacity 200ms var(--ease-out)" }} />
-                {isLive && !reduce && <circle r="14" fill={`var(--node-${i + 1})`} className="lab-breathe" />}
-                <circle r={on ? 16 : 14} fill="var(--hero-2)" stroke={`var(--node-${i + 1})`} strokeWidth={on ? 2.5 : 2} className="lab-marker" style={{ transition: "r 160ms var(--ease-out), stroke-width 160ms" }} />
+                {isLive && !reduce && <circle r="14" fill={`var(--node-${i + 1})`} className="mn-breathe" />}
+                <circle r={on ? 16 : 14} fill="var(--hero-2)" stroke={`var(--node-${i + 1})`} strokeWidth={on ? 2.5 : 2} className="mn-marker" style={{ transition: "r 160ms var(--ease-out), stroke-width 160ms" }} />
                 {isValidElement(s.icon) && cloneElement(s.icon as React.ReactElement<{ size?: number; x?: number; y?: number; color?: string; strokeWidth?: number }>, { size: 14, x: -7, y: -7, color: `var(--node-${i + 1})`, strokeWidth: 2.25 })}
               </g>
             );
@@ -161,13 +147,13 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
                 <span className="truncate">{s.label}</span>
               </span>
               <span className="flex shrink-0 items-baseline gap-2 lg:mt-1 lg:justify-center">
-                <span className="wb-fig text-h3 font-semibold leading-none text-[var(--hero-text)] lg:text-h1"><Num id={`lab-${s.key}`} value={s.count} /></span>
+                <span className="wb-fig text-h3 font-semibold leading-none text-[var(--hero-text)] lg:text-h1"><Num id={`mn-${s.key}`} value={s.count} /></span>
                 <span className="wb-num w-8 text-end text-meta text-[var(--hero-muted)] lg:w-auto">{share}%</span>
               </span>
               <span className="mt-1 hidden truncate text-meta text-[var(--hero-muted)] lg:block lg:text-center">{s.hint}</span>
             </>
           );
-          const cls = "lab-station flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 lg:block lg:px-2 lg:py-2";
+          const cls = "mn-station flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 lg:block lg:px-2 lg:py-2";
           return (
             <li key={s.key} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
               {s.href ? <Link href={s.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>}
@@ -176,7 +162,7 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
         })}
       </ol>
 
-      <div className="lab-hero-foot relative flex flex-wrap items-center gap-2 border-t border-[var(--hero-line)] px-5 py-3 sm:px-7">
+      <div className="mn-hero-foot relative flex flex-wrap items-center gap-2 border-t border-[var(--hero-line)] px-5 py-3 sm:px-7">
         <span className="me-1 text-meta font-medium text-[var(--hero-muted)]">Needs a decision</span>
         {live.length === 0 ? (
           <span className="text-meta text-[var(--hero-text)]">Nothing waiting</span>
@@ -189,7 +175,7 @@ export function RouteHero({ stages, total, liveKey, exceptions }: { stages: Hero
                 <span className="wb-num font-semibold text-[var(--hero-text)]">{e.count}</span>
               </>
             );
-            return e.href ? <Link key={e.label} href={e.href} className="lab-chip">{chip}</Link> : <span key={e.label} className="lab-chip">{chip}</span>;
+            return e.href ? <Link key={e.label} href={e.href} className="mn-chip">{chip}</Link> : <span key={e.label} className="mn-chip">{chip}</span>;
           })
         )}
       </div>
@@ -210,7 +196,7 @@ export function ChartLoading({ height }: { height: number }) {
     <div className="relative grid place-items-center" style={{ height }} role="status" aria-label="Loading chart">
       <svg viewBox="0 0 400 80" className="h-16 w-2/3 max-w-sm" aria-hidden>
         <path d="M10 60 C 80 10, 120 10, 190 45 S 300 75, 390 20" fill="none" stroke="var(--border-strong)" strokeWidth="2" strokeDasharray="3 7" />
-        <path d="M10 60 C 80 10, 120 10, 190 45 S 300 75, 390 20" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" pathLength={1} className="lab-loading-lane" />
+        <path d="M10 60 C 80 10, 120 10, 190 45 S 300 75, 390 20" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" pathLength={1} className="mn-loading-lane" />
       </svg>
     </div>
   );
@@ -221,7 +207,7 @@ export function ChartLoading({ height }: { height: number }) {
  * series forward and quiet the other. The crosshair tooltip shows both values and the
  * day's delivery ratio. Data animates smoothly when the period changes.
  */
-export function VolumeLux({ data, height = 300 }: { data: { bucket: string; received: number; delivered: number }[]; height?: number }) {
+export function VolumeLux({ data, height = 300, unit = "day" }: { data: { bucket: string; received: number; delivered: number }[]; height?: number; unit?: "day" | "week" | "month" }) {
   const mounted = useMounted();
   const reduce = useReducedMotion();
   const [focus, setFocus] = useState<"received" | "delivered" | null>(null);
@@ -242,22 +228,22 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
             onPointerLeave={() => setFocus(null)}
             onFocus={() => setFocus(s.key)}
             onBlur={() => setFocus(null)}
-            className={cn("lab-legend", focus === s.key && "is-on", focus && focus !== s.key && "opacity-50")}
+            className={cn("mn-legend", focus === s.key && "is-on", focus && focus !== s.key && "opacity-50")}
           >
-            <span className={cn("h-[3px] w-4 rounded-full", s.key === "received" && "lab-dash")} style={{ background: s.color }} aria-hidden />
+            <span className="h-[3px] w-4 rounded-full" style={{ background: s.color }} aria-hidden />
             {s.label}
             <span className="wb-num font-semibold text-fg">{totals[s.key].toLocaleString()}</span>
           </button>
         ))}
       </div>
-      <div className={cn("mt-4", mounted && "lab-reveal")} style={{ height }}>
+      <div className={cn("mn-chart mt-4", mounted && "mn-reveal")} style={{ height }}>
         {!mounted ? (
           <ChartLoading height={height} />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 8, right: 6, left: -14, bottom: 0 }}>
               <defs>
-                <linearGradient id="lab-area" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="mn-area" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} />
                   <stop offset="70%" stopColor="var(--primary)" stopOpacity={0.04} />
                   <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
@@ -272,7 +258,7 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
                   if (!active || !payload?.length) return null;
                   const row = payload[0]!.payload as { received: number; delivered: number };
                   return (
-                    <div className="lab-tip">
+                    <div className="mn-tip">
                       <div className="mb-1.5 text-meta font-medium text-fg">{day(String(label), true)}</div>
                       {series.map((s) => (
                         <div key={s.key} className="flex items-center gap-2 py-px text-meta text-muted">
@@ -281,13 +267,13 @@ export function VolumeLux({ data, height = 300 }: { data: { bucket: string; rece
                           <span className="wb-num ms-auto ps-6 font-semibold text-fg">{row[s.key]}</span>
                         </div>
                       ))}
-                      <div className="mt-1.5 border-t border-border pt-1.5 text-cap text-subtle">{row.received ? `${Math.round((row.delivered / row.received) * 100)}% of the day's intake delivered` : "No intake that day"}</div>
+                      <div className="mt-1.5 border-t border-border pt-1.5 text-cap text-subtle">{row.received ? `${Math.round((row.delivered / row.received) * 100)}% of the ${unit}'s intake delivered` : `No intake that ${unit}`}</div>
                     </div>
                   );
                 }}
               />
-              <Line type="monotone" dataKey="received" stroke="var(--series-received, var(--chart-ink))" strokeWidth={1.5} strokeDasharray="4 3" strokeOpacity={dim("received")} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)", fill: "var(--series-received, var(--chart-ink))", className: "lab-active-dot is-received" }} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out" />
-              <Area type="monotone" dataKey="delivered" stroke="var(--primary)" strokeWidth={2.25} strokeOpacity={dim("delivered")} fill="url(#lab-area)" fillOpacity={dim("delivered")} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "var(--surface)", fill: "var(--primary)", className: "lab-active-dot" }} isAnimationActive={!reduce} animationDuration={900} animationEasing="ease-out" />
+              <Line type="monotone" dataKey="received" stroke="var(--series-received, var(--chart-ink))" strokeWidth={2} strokeOpacity={dim("received")} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)", fill: "var(--series-received, var(--chart-ink))", className: "mn-active-dot is-received" }} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out" />
+              <Area type="monotone" dataKey="delivered" stroke="var(--primary)" strokeWidth={2.25} strokeOpacity={dim("delivered")} fill="url(#mn-area)" fillOpacity={dim("delivered")} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "var(--surface)", fill: "var(--primary)", className: "mn-active-dot" }} isAnimationActive={!reduce} animationDuration={900} animationEasing="ease-out" />
             </ComposedChart>
           </ResponsiveContainer>
         )}
@@ -320,15 +306,15 @@ export function Spark({ values, tone, label }: { values: number[]; tone: "blue" 
   const pts = values.map((v, i) => [(i / (values.length - 1)) * W, H - 4 - (v / max) * (H - 12)] as [number, number]);
   const line = smooth(pts);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("lab-spark block h-11 w-full", `is-${tone}`)} role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("mn-spark block h-11 w-full", `is-${tone}`)} role="img" aria-label={label}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
           <stop offset="1" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${id})`} className="lab-spark-area" />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={1} className="lab-draw lab-spark-line" />
+      <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${id})`} className="mn-spark-area" />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={1} className="mn-draw mn-spark-line" />
     </svg>
   );
 }
@@ -338,7 +324,7 @@ export function Meter({ value, label }: { value: number; label: string }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <div>
-      <div className="lab-meter" role="img" aria-label={label}>
+      <div className="mn-meter" role="img" aria-label={label}>
         <span style={{ width: `${pct}%` }} />
       </div>
       <div className="wb-num mt-1.5 flex justify-between text-cap text-subtle"><span>0</span><span>100%</span></div>
