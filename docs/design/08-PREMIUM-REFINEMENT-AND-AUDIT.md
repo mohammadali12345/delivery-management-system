@@ -86,7 +86,27 @@ driver app on real phones (call/WhatsApp/Maps hand-offs, offline scans), real me
 
 Route × role: 96 routes × 8 roles = 720 checks, 0 mismatches (current screens and preview twins).
 
-**Finding (not changed):** `src/app/(app)/merchants/[id]/page.tsx` loads `merchantFinancials`
-and shows the "Financial overview" tab to every role with `merchants.view`, including Data Entry,
-whose documented role has no financial access. Only the advances list and payment buttons check
-`accounting.view` / `accounting.advances`.
+**Fixed (checkpoint `checkpoint/pre-finance-permission-fix`):** merchant money is finance-only.
+- `merchantFinancials(actor, id)` now refuses any role without `accounting.view` (server-side).
+- `MerchantStatement` checks `authorizeMerchantFinance` (finance roles, or the merchant itself)
+  before reading the ledger; the portal passes the merchant actor.
+- The merchant page loads finance data only on the finance tab, hides the tab from other roles and
+  sends a direct `?tab=finance` request to `/unauthorized`. Contact, orders and status counts stay
+  visible to Data Entry for order entry.
+- The preview dashboard no longer sends per-driver cash to roles without `accounting.view`
+  (same rule as the current dashboard).
+- Regression tests: `tests/integration/finance-access.test.ts` (8 roles, own/other merchant,
+  anonymous); `npm run smoke` now also checks `/merchants/[id]?tab=finance` and its preview twin.
+
+## 4. Remaining permission / security gaps (reported, not changed)
+
+1. **Warehouse sees driver cash held.** `/drivers` ("COD held" column) and `/drivers/[id]`
+   ("COD held" card) are guarded by `drivers.view`, which Warehouse has; USER_ROLES gives
+   Warehouse no driver-settlement access. Settlement history on that page is already gated.
+2. **Finance read queries take no actor** (`listAdvances`, `getAdvance`, `listSettlements`,
+   `getSettlement`, `listAdjustments`, `adjustmentCandidates`, `offsettableAdjustments`,
+   `merchantBalances`, `driverBalances`, `financeChecks`). Today every caller is a page behind
+   `accounting.view`, so nothing leaks; a future caller could. Defence in depth, not an exposure.
+3. **`ledger.post` is defined but never checked.** Posting is gated by `FINANCE_POSTING_ENABLED`
+   and the accounting permissions instead.
+4. **No automated test for login, sessions, rate limiting or logout.**

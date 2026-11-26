@@ -18,7 +18,7 @@ export default async function PortalStatements() {
     <>
       <PageHeader title="Statements" description="Advances, payments, adjustments and your balance — from our accounting ledger. USD and LBP are kept separate." />
       <div className="space-y-4">
-        {currencies.length ? currencies.map((c) => <MerchantStatement key={c} merchantId={actor.merchantId!} currency={c} />) : <Card><EmptyState icon={FileSpreadsheet} title="No statements yet" /></Card>}
+        {currencies.length ? currencies.map((c) => <MerchantStatement key={c} actor={actor} merchantId={actor.merchantId!} currency={c} />) : <Card><EmptyState icon={FileSpreadsheet} title="No statements yet" /></Card>}
 
         <Card className="overflow-hidden">
           <CardHeader title="Advances" description="Approved advances on your verified orders, and what has been paid" />

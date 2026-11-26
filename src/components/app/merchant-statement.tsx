@@ -4,6 +4,8 @@
 import { BookOpenCheck } from "lucide-react";
 import type { Currency } from "@/generated/prisma/enums";
 import { merchantStatement } from "@/server/modules/finance/statements";
+import { authorizeMerchantFinance } from "@/server/modules/finance/access";
+import type { Actor } from "@/server/auth/guard";
 import { formatDateTime } from "@/lib/utils";
 import { Card, CardHeader } from "@/components/ui/primitives";
 import { CurrencyDisplay } from "./currency";
@@ -18,7 +20,9 @@ const TYPE_LABEL: Record<string, string> = {
   REVERSAL: "Correction (reversal)",
 };
 
-export async function MerchantStatement({ merchantId, currency, from, to }: { merchantId: string; currency: Currency; from?: Date; to?: Date }) {
+export async function MerchantStatement({ actor, merchantId, currency, from, to }: { actor: Actor; merchantId: string; currency: Currency; from?: Date; to?: Date }) {
+  // Finance roles, or the merchant itself (portal). Checked before the ledger is read.
+  authorizeMerchantFinance(actor, merchantId);
   const st = await merchantStatement(merchantId, currency, from, to);
   return (
     <Card className="overflow-hidden">

@@ -84,7 +84,10 @@ export async function listMerchants(actor: Actor, f: { q?: string; status?: stri
  * The operational "eligible" figures are a read-only projection of verified
  * orders — NOT an advance calculation, which awaits OPEN_QUESTIONS #1–#6.
  */
-export async function merchantFinancials(merchantId: string) {
+export async function merchantFinancials(actor: Actor | null, merchantId: string) {
+  // Finance roles only (accounting.view); Data Entry, Pickup, Warehouse and Driver are refused here,
+  // whatever the page does.
+  authorize(actor, "accounting.view");
   const [accounts, eligible] = await Promise.all([
     db.account.findMany({ where: { type: "MERCHANT", ownerId: merchantId }, select: { id: true, currency: true } }),
     db.order.groupBy({ by: ["currency"], where: { merchantId, merchantFinStatus: "ELIGIBLE", status: { not: "CANCELLED" } }, _sum: { codAmount: true, deliveryFee: true }, _count: true }),

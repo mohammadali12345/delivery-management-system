@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BookOpenCheck, CircleCheck, Clock, Mail, MapPin, Package, Pencil, Phone, Undo2 } from "lucide-react";
 import { hasPermission } from "@/domain/permissions";
 import { tryNormalizePhone } from "@/domain/phone";
@@ -35,6 +35,9 @@ export default async function MerchantPage({ params, searchParams }: { params: P
   const { id } = await params;
   const qs = await searchParams;
   const tab = sp(qs, "tab") ?? "overview";
+  // Merchant money (ledger, statement, eligible COD, advances, payouts) is for finance roles only.
+  const canFinance = hasPermission(actor.role, "accounting.view");
+  if (tab === "finance" && !canFinance) redirect("/unauthorized?need=accounting.view");
 
   const merchant = await db.merchant.findUnique({ where: { id }, include: { zone: true, users: { select: { id: true, name: true, email: true, isActive: true } } } });
   if (!merchant) notFound();
@@ -45,11 +48,11 @@ export default async function MerchantPage({ params, searchParams }: { params: P
   ]);
   const [byStatus, fin, advances] = await Promise.all([
     db.order.groupBy({ by: ["status"], where: { merchantId: id }, _count: true }),
-    merchantFinancials(id),
-    tab === "finance" && hasPermission(actor.role, "accounting.view") ? listAdvances({ merchantId: id, take: 20 }) : Promise.resolve([]),
+    tab === "finance" ? merchantFinancials(actor, id) : Promise.resolve(null),
+    tab === "finance" ? listAdvances({ merchantId: id, take: 20 }) : Promise.resolve([]),
   ]);
   const canPay = tab === "finance" && hasPermission(actor.role, "accounting.advances");
-  const curs = fin.ledgerBalances.map((b) => b.currency);
+  const curs = fin?.ledgerBalances.map((b) => b.currency) ?? [];
   const limits = canPay
     ? await Promise.all(curs.flatMap((cur) => (["MERCHANT_REPAYMENT", "MERCHANT_PAYOUT"] as const).map(async (kind) => ({ kind, cur, limit: (await balanceLimit(db, kind, id, cur)).limit }))))
     : [];
@@ -93,7 +96,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         items={[
           { href: base, label: "Overview", active: tab === "overview" },
           { href: `${base}?tab=orders`, label: "Orders", active: tab === "orders", count: total },
-          { href: `${base}?tab=finance`, label: "Financial overview", active: tab === "finance" },
+          ...(canFinance ? [{ href: `${base}?tab=finance`, label: "Financial overview", active: tab === "finance" }] : []),
         ]}
       />
 
@@ -161,7 +164,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         </>
       )}
 
-      {tab === "finance" && (
+      {tab === "finance" && fin && (
         <div className="grid gap-4 lg:grid-cols-2">
           <FinancialSummaryCard
             title="Ledger balance"
@@ -201,7 +204,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
               </Card>
             )}
             {(fin.ledgerBalances.length ? fin.ledgerBalances.map((b) => b.currency) : [merchant.defaultCurrency]).map((cur) => (
-              <MerchantStatement key={cur} merchantId={merchant.id} currency={cur} />
+              <MerchantStatement key={cur} actor={actor} merchantId={merchant.id} currency={cur} />
             ))}
             {advances.length > 0 && (
               <Card className="overflow-hidden">

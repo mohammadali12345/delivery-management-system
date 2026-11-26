@@ -37,7 +37,8 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
     volumeSeries(from, grain),
     statusGroups(),
     periodComparison(range),
-    driverBoard(from),
+    // Driver cash is money: only finance roles receive it (same rule as the current dashboard).
+    driverBoard(from).then((rows) => (canMoney ? rows : rows.map((r) => ({ ...r, cash: [] })))),
     canMoney ? codSeries(from, grain) : Promise.resolve([]),
     canMoney ? codCollected(from) : Promise.resolve([]),
     canMoney ? advanceSummary() : Promise.resolve([]),
@@ -146,7 +147,7 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
         <Panel
           className="xl:col-span-2"
           title="Drivers"
-          description={`Completed in the ${RANGE_LABEL[range]}; packages and cash held right now`}
+          description={canMoney ? `Completed in the ${RANGE_LABEL[range]}; packages and cash held right now` : `Completed in the ${RANGE_LABEL[range]}; packages held right now`}
           action={to("drivers.view", "/drivers") && <Link href="/preview/drivers" className="inline-flex items-center gap-1 text-meta font-medium text-muted hover:text-fg">All drivers <ArrowRight className="size-3.5 rtl-flip" /></Link>}
           bodyClassName="px-0 sm:px-0 pb-1 sm:pb-1"
         >
@@ -159,7 +160,7 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
                   <th className="px-4 pb-2 text-start font-semibold sm:px-5">Driver</th>
                   <th className="hidden pb-2 text-start font-semibold sm:table-cell">Delivered / failed</th>
                   <th className="hidden pb-2 text-end font-semibold sm:table-cell">Holding</th>
-                  <th className="px-4 pb-2 text-end font-semibold sm:px-5">Cash held</th>
+                  {canMoney && <th className="px-4 pb-2 text-end font-semibold sm:px-5">Cash held</th>}
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +180,7 @@ export default async function PreviewDashboard({ searchParams }: { searchParams:
                       </div>
                     </td>
                     <td className="wb-num hidden py-2.5 text-end sm:table-cell">{x.holding}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-end sm:px-5">{x.cash.length ? usdFirst(x.cash).map((m) => <div key={m.currency}><Money amount={m.amount} currency={m.currency} size="sm" /></div>) : <span className="text-subtle">—</span>}</td>
+                    {canMoney && <td className="whitespace-nowrap px-4 py-2.5 text-end sm:px-5">{x.cash.length ? usdFirst(x.cash).map((m) => <div key={m.currency}><Money amount={m.amount} currency={m.currency} size="sm" /></div>) : <span className="text-subtle">—</span>}</td>}
                   </tr>
                 ))}
               </tbody>

@@ -98,13 +98,17 @@ async function hit(path: string, role: Role): Promise<{ outcome: Outcome; status
 }
 
 const routes = discover();
+// Tab-level checks a page guard alone does not express: merchant money is finance-only.
+for (const base of ["/merchants/[id]", "/preview/merchants/[id]"]) {
+  routes.push({ path: `${base}?tab=finance`, file: "(tab)", permission: "accounting.view", staffShell: true, redirectOnly: false });
+}
 const problems: string[] = [];
 let checks = 0;
 let skipped = 0;
 for (const r of routes) {
   let path = r.path;
   if (path.includes("[id]")) {
-    const id = ids[r.path];
+    const id = ids[r.path] ?? ids[r.path.split("?")[0]!];
     if (!id) { skipped++; continue; }
     path = path.replace("[id]", id);
   }
