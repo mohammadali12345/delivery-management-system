@@ -24,7 +24,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   const actor = await requirePermission("drivers.view");
   const { id } = await params;
   const qs = await searchParams;
-  const driver = (await listDrivers()).find((d) => d.id === id);
+  const driver = (await listDrivers(actor)).find((d) => d.id === id);
   if (!driver) notFound();
   const page = parsePage(sp(qs, "page"));
   const [{ rows, total }, settlements] = await Promise.all([
@@ -39,11 +39,11 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
         description={`${driver.driverProfile?.vehicle ?? "Vehicle not set"} · ${driver.driverProfile?.plateNumber ?? "no plate"}`}
         actions={<WhatsAppButton targets={driver.phone && waLink(driver.phone) ? [{ label: "Chat", href: waLink(driver.phone)!, template: "driverChat" }] : []} entity={{ type: "User", id: driver.id }} />}
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`mb-4 grid grid-cols-2 gap-3 ${driver.codHeld ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <StatCard index={0} label="Carrying now" value={driver.activeLoad} icon={Truck} tone="primary" />
         <StatCard index={1} label="Delivered (30 days)" value={driver.delivered30} icon={CircleCheck} tone="success" />
         <StatCard index={2} label="Success rate" value={(driver.rate ?? 0) * 100} format="percent" icon={Gauge} tone="info" hint={formatPercent(driver.rate) === "—" ? "No outcomes yet" : `${driver.cancelled30} cancelled`} />
-        <StatCard index={3} label="COD held" icon={Banknote} tone="warning" display={<MoneyStack totals={driver.codHeld} className="text-[18px]" />} hint="Collected, not yet settled" />
+        {driver.codHeld && <StatCard index={3} label="COD held" icon={Banknote} tone="warning" display={<MoneyStack totals={driver.codHeld} className="text-[18px]" />} hint="Collected, not yet settled" />}
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">

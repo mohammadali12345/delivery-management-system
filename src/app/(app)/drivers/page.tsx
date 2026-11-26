@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bike } from "lucide-react";
 import { tryNormalizePhone } from "@/domain/phone";
+import { hasPermission } from "@/domain/permissions";
 import { requirePermission } from "@/server/auth/guard";
 import { listDrivers, type DriverRow } from "@/server/modules/drivers/queries";
 import { formatPercent, initials, type SearchParams } from "@/lib/utils";
@@ -30,18 +31,20 @@ const columns: Column<DriverRow>[] = [
   { key: "load", header: "Carrying now", align: "end", mobile: "meta", cell: (d) => <span className="tabular font-medium">{d.activeLoad}</span> },
   { key: "delivered", header: "Delivered (30d)", align: "end", mobile: "meta", cell: (d) => <span className="tabular">{d.delivered30}</span> },
   { key: "rate", header: "Success", align: "end", cell: (d) => <span className="tabular">{formatPercent(d.rate, 0)}</span> },
-  { key: "cod", header: "COD held (unreconciled)", align: "end", cell: (d) => <MoneyStack totals={d.codHeld} className="items-end" /> },
+  { key: "cod", header: "COD held (unreconciled)", align: "end", cell: (d) => (d.codHeld ? <MoneyStack totals={d.codHeld} className="items-end" /> : null) },
   { key: "status", header: "Status", mobile: "badge", cell: (d) => <Badge tone={d.isActive ? "success" : "neutral"}>{d.isActive ? "active" : "inactive"}</Badge> },
 ];
 
 export default async function DriversPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePermission("drivers.view");
+  const actor = await requirePermission("drivers.view");
   const params = await searchParams;
-  const drivers = await listDrivers();
+  const drivers = await listDrivers(actor);
+  // Cash held is shown to finance roles only; the query does not even run for others.
+  const canFinance = hasPermission(actor.role, "accounting.view");
   return (
     <PageBody>
-      <PageHeader title="Drivers" description="Current load, recent performance and cash held. Driver accounts are managed under Employees." />
-      <DataTable rows={drivers} columns={columns} rowKey={(d) => d.id} rowHref={(d) => `/drivers/${d.id}`} basePath="/drivers" searchParams={params} empty={<EmptyState icon={Bike} title="No drivers yet" />} />
+      <PageHeader title="Drivers" description={`Current load, recent performance${canFinance ? " and cash held" : ""}. Driver accounts are managed under Employees.`} />
+      <DataTable rows={drivers} columns={canFinance ? columns : columns.filter((c) => c.key !== "cod")} rowKey={(d) => d.id} rowHref={(d) => `/drivers/${d.id}`} basePath="/drivers" searchParams={params} empty={<EmptyState icon={Bike} title="No drivers yet" />} />
     </PageBody>
   );
 }

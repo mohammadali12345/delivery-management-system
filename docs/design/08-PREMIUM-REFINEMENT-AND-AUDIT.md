@@ -100,9 +100,11 @@ Route × role: 96 routes × 8 roles = 720 checks, 0 mismatches (current screens 
 
 ## 4. Remaining permission / security gaps (reported, not changed)
 
-1. **Warehouse sees driver cash held.** `/drivers` ("COD held" column) and `/drivers/[id]`
-   ("COD held" card) are guarded by `drivers.view`, which Warehouse has; USER_ROLES gives
-   Warehouse no driver-settlement access. Settlement history on that page is already gated.
+1. ~~**Warehouse sees driver cash held.**~~ **Fixed** (checkpoint `checkpoint/pre-driver-cash-fix`):
+   `listDrivers(actor)` only queries and returns driver cash for `accounting.view`
+   (`codHeld: null` otherwise); `/drivers` drops the "COD held" column and `/drivers/[id]` the
+   "COD held" card for other roles. Load, deliveries and success rate stay visible. Tests in
+   `tests/integration/finance-access.test.ts`.
 2. **Finance read queries take no actor** (`listAdvances`, `getAdvance`, `listSettlements`,
    `getSettlement`, `listAdjustments`, `adjustmentCandidates`, `offsettableAdjustments`,
    `merchantBalances`, `driverBalances`, `financeChecks`). Today every caller is a page behind

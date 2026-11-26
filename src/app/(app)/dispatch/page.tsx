@@ -57,7 +57,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
     db.order.count({ where: ready }),
     db.order.count({ where: { custody: "AT_WAREHOUSE", assignedBatchId: { not: null } } }),
     db.order.count({ where: { custody: "WITH_DRIVER" } }),
-    listDrivers(),
+    listDrivers(actor),
     db.zone.findMany({ orderBy: [{ sortOrder: "asc" }], select: { id: true, name: true } }),
     db.merchant.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     listBatches("DISPATCH", { status: "OPEN", take: 50 }),
