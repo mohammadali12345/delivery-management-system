@@ -1,7 +1,9 @@
 // Status language: colour + icon + label, never colour alone (DESIGN_SYSTEM.md).
 // Lifecycle badges are filled; custody and financial badges are outlined.
+import { DRIVER_STAGE_HINT, DRIVER_STAGE_LABEL, DRIVER_STAGE_TONE, type DriverStage } from "@/domain/state/driver-stage";
 import {
   ArchiveX,
+  ClipboardList,
   Ban,
   Banknote,
   CircleCheck,
@@ -105,4 +107,9 @@ export function MerchantFinBadge({ status }: { status: MerchantFinStatus }) {
 }
 export function CodStatusBadge({ status }: { status: CodStatus }) {
   return <MetaBadge meta={COD_STATUS[status]} outline />;
+}
+
+export function DriverStageBadge({ stage }: { stage: import("@/domain/state/driver-stage").DriverStage | null }) {
+  if (!stage) return <span className="text-[12px] text-subtle">—</span>;
+  return <Badge tone={DRIVER_STAGE_TONE[stage]} title={DRIVER_STAGE_HINT[stage]}>{DRIVER_STAGE_LABEL[stage]}</Badge>;
 }
