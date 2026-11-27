@@ -14,13 +14,17 @@ const select = {
 export async function driverToday(actor: Actor) {
   const scope = orderScope(actor);
   const today = startOfBusinessDay();
-  const [active, deliveredToday, notDeliveredToday, codHeld, returnsHeld] = await Promise.all([
-    db.order.findMany({ where: { custody: "WITH_DRIVER", custodyHolderId: actor.id, status: { not: "CANCELLED" } }, orderBy: [{ status: "asc" }, { dispatchedAt: "asc" }], select }),
+  const activeWhere = { custody: "WITH_DRIVER" as const, custodyHolderId: actor.id, status: { not: "CANCELLED" as const } };
+  const [active, deliveredToday, notDeliveredToday, codHeld, returnsHeld, codExpected] = await Promise.all([
+    db.order.findMany({ where: activeWhere, orderBy: [{ status: "asc" }, { dispatchedAt: "asc" }], select }),
     db.order.count({ where: { AND: [scope, { status: "DELIVERED", deliveredAt: { gte: today } }] } }),
     db.deliveryAttempt.count({ where: { driverId: actor.id, outcome: { in: ["FAILED", "POSTPONED"] }, createdAt: { gte: today } } }),
     // Cash = what was actually collected, which may differ from the expected COD.
     db.order.groupBy({ by: ["currency"], where: { AND: [scope, { codStatus: "HELD_BY_DRIVER" }] }, _sum: { codCollected: true }, _count: true }),
     db.order.findMany({ where: { custody: "WITH_DRIVER", custodyHolderId: actor.id, status: "CANCELLED" }, select }),
+    // Expected COD = what the packages in hand should bring in. Not cash held: it becomes
+    // cash only when a delivery records the amount actually collected.
+    db.order.groupBy({ by: ["currency"], where: activeWhere, _sum: { codAmount: true }, _count: true }),
   ]);
   return {
     active,
@@ -28,6 +32,7 @@ export async function driverToday(actor: Actor) {
     failedToday: notDeliveredToday,
     returnsHeld,
     codHeld: codHeld.map((c) => ({ currency: c.currency, amount: c._sum.codCollected?.toFixed(2) ?? "0", count: c._count })),
+    codExpected: codExpected.map((c) => ({ currency: c.currency, amount: c._sum.codAmount?.toFixed(2) ?? "0", count: c._count })),
   };
 }
 

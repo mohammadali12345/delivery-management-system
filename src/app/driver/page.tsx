@@ -32,12 +32,20 @@ export default async function DriverHome() {
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between rounded-xl bg-nav px-4 py-3.5 text-white">
-        <div>
-          <div className="text-[12px] text-nav-muted">Cash you are holding</div>
-          <MoneyStack totals={t.codHeld} className="mt-0.5 text-[18px] font-semibold" />
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-border bg-surface px-4 py-3.5 shadow-xs">
+          <div className="text-[12px] text-muted">COD to collect</div>
+          <MoneyStack totals={t.codExpected} className="mt-0.5 text-[18px] font-semibold" />
+          <div className="mt-1 text-[11.5px] text-muted">{t.active.length} package{t.active.length === 1 ? "" : "s"} in hand · expected, not cash yet</div>
         </div>
-        <Banknote className="size-7 text-nav-muted" />
+        <div className="flex items-start justify-between rounded-xl bg-nav px-4 py-3.5 text-white">
+          <div>
+            <div className="text-[12px] text-nav-muted">Cash you are holding</div>
+            <MoneyStack totals={t.codHeld} className="mt-0.5 text-[18px] font-semibold" />
+            <div className="mt-1 text-[11.5px] text-nav-muted">Collected, not handed over</div>
+          </div>
+          <Banknote className="size-6 shrink-0 text-nav-muted" />
+        </div>
       </div>
       <section>
         <h2 className="mb-2 text-[14px] font-semibold">Deliveries</h2>

@@ -112,3 +112,34 @@ Route × role: 96 routes × 8 roles = 720 checks, 0 mismatches (current screens 
 3. **`ledger.post` is defined but never checked.** Posting is gated by `FINANCE_POSTING_ENABLED`
    and the accounting permissions instead.
 4. **No automated test for login, sessions, rate limiting or logout.**
+
+## 5. Business workflow pass (Skip Scan, permissions, driver cash)
+
+- **Skip Scan (demo only).** Every recorded-scan batch shows "Skip scan" per package and for all
+  remaining. It sends the tracking code through the normal scan action (same permissions,
+  validations and transitions), tagged `device = simulated-scan`. Shown and accepted only when
+  `NODE_ENV` is not `production`; `SCAN_SIMULATION=off` hides it locally.
+- **Editable role permissions.** Settings → Roles & permissions: a Super Admin edits Ops Manager,
+  Data Entry, Pickup, Warehouse and Accountant. Stored in `role_permission_sets` (migration
+  `20261127160000_role_permissions`, additive), applied on the server at every request, audited
+  (`permissions.update` / `permissions.reset`). Super Admin, Driver and Merchant are fixed; order
+  scope and app access (`orders.view.*`, `portal.access`, `driver_app.access`) follow the role.
+  Nobody else can change permissions, and a Super Admin cannot edit their own role.
+  Tests: `tests/integration/role-permissions.test.ts`.
+- **Driver cash.** The driver app shows *COD to collect* (packages in hand, expected) separately
+  from *Cash you are holding* (amounts actually recorded on delivery, not yet settled).
+- **Complete process.** `tests/integration/business-scenario.test.ts` runs merchant setup → orders →
+  pickup → warehouse → dispatch → driver → delivery (full, short, LBP, failed, refused) → returns →
+  settlement drafts → merchant accounting → dashboard and reports, with simulated scans.
+
+### Needs a business decision (not changed)
+
+1. **Financial posting** is off. Settlements and advances can be prepared; confirming the cash a
+   driver hands over (which clears cash held and records shortages) and approving/paying advances
+   are refused. The scenario test shows, in its own process only, that confirming USD 70 of 75
+   clears USD cash held, leaves LBP untouched, keeps the USD 5 shortage on the driver and refuses a
+   second confirmation.
+2. **Advance basis.** Merchants are advanced on warehouse-verified orders before delivery and at
+   the registered COD: an undelivered order and a short-paid order (30 registered, 25 collected)
+   are both included at full COD. Shortage write-off and recovery are OPEN_QUESTIONS #7.
+3. **Exchange rate** between USD and LBP is not implemented (#4); the currencies are never mixed.

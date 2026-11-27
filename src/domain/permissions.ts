@@ -81,8 +81,48 @@ export const ROLE_LABELS: Record<Role, string> = {
   MERCHANT: "Merchant",
 };
 
+// ── Editable permissions ───────────────────────────────────────────────────
+// ROLE_PERMISSIONS above are the secure defaults. A Super Admin may change the
+// permissions of the staff roles below (stored in role_permission_sets and applied
+// on the server for every request). Super Admin, Driver and Merchant are fixed, and
+// so are the permissions that decide *which* orders a role sees and which app it
+// uses: those follow the role itself.
+
+/** Roles whose permissions a Super Admin may change. */
+export const EDITABLE_ROLES = ["OPS_MANAGER", "DATA_ENTRY", "PICKUP", "WAREHOUSE", "ACCOUNTANT"] as const satisfies readonly Role[];
+export type EditableRole = (typeof EDITABLE_ROLES)[number];
+
+/** Permissions that always keep their default value (order scope and app access). */
+export const LOCKED_PERMISSIONS: readonly Permission[] = ["orders.view.all", "orders.view.assigned", "orders.view.own_merchant", "portal.access", "driver_app.access"];
+
+export function isEditableRole(role: Role): role is EditableRole {
+  return (EDITABLE_ROLES as readonly Role[]).includes(role);
+}
+
+/** The effective permission list for a role given a stored set (locked ones keep their default). */
+export function resolveRolePermissions(role: Role, stored: readonly string[] | null | undefined): Permission[] {
+  const defaults = ROLE_PERMISSIONS[role];
+  if (!stored || !isEditableRole(role)) return [...defaults];
+  const wanted = new Set(stored);
+  return PERMISSIONS.filter((p) => (LOCKED_PERMISSIONS.includes(p) ? defaults.includes(p) : wanted.has(p)));
+}
+
+let active: Record<Role, readonly Permission[]> = ROLE_PERMISSIONS;
+
+/** Server only: applies the stored role permissions (called on every request by the auth guard). */
+export function applyRolePermissions(stored: Partial<Record<Role, readonly string[]>>) {
+  const next = { ...ROLE_PERMISSIONS } as Record<Role, readonly Permission[]>;
+  for (const role of EDITABLE_ROLES) if (stored[role]) next[role] = resolveRolePermissions(role, stored[role]);
+  active = next;
+}
+
+/** Effective permissions of a role (defaults plus any Super Admin changes). */
+export function rolePermissions(role: Role): readonly Permission[] {
+  return active[role];
+}
+
 export function hasPermission(role: Role, permission: Permission): boolean {
-  return ROLE_PERMISSIONS[role].includes(permission);
+  return active[role].includes(permission);
 }
 
 /** Where each role lands after login. */

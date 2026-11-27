@@ -862,3 +862,15 @@ model AuditLog {
   @@index([createdAt(sort: Desc)])
   @@map("audit_logs")
 }
+
+/// Role permissions changed by a Super Admin (Settings → Roles & permissions). A role
+/// without a row uses the defaults in src/domain/permissions.ts. Only staff roles are
+/// editable; Super Admin, Driver and Merchant always use the defaults.
+model RolePermissionSet {
+  role        Role     @id
+  permissions String[]
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("role_permission_sets")
+}

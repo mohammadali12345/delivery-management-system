@@ -35,6 +35,9 @@ export const getActor = cache(async (): Promise<Actor | null> => {
   if (!token) return null;
   const session = await validateSessionToken(token);
   if (!session) return null;
+  // Apply the Super Admin's role permissions before any check in this request.
+  const { loadRolePermissions } = await import("@/server/modules/settings/permissions");
+  await loadRolePermissions();
   const u = session.user;
   return { id: u.id, name: u.name, email: u.email, role: u.role, merchantId: u.merchantId, merchantName: u.merchant?.name ?? null };
 });
