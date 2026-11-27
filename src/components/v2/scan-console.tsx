@@ -51,7 +51,7 @@ function ResultCard({ outcome }: { outcome: ScanOutcome | null }) {
 
 export function ScanConsole({ batch, initialRecent }: { batch: { id: string; code: string; type: Kind }; initialRecent: ScanOutcome[] }) {
   const verbs = VERB[batch.type];
-  const { items, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue } = useScanQueue(batch, initialRecent);
+  const { items, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue, simulation } = useScanQueue(batch, initialRecent);
   const total = Math.max(progress.expected, 1);
   const pct = Math.min(100, Math.round((progress.scanned / total) * 100));
   const complete = progress.expected > 0 && progress.pending === 0;
@@ -119,7 +119,7 @@ export function ScanConsole({ batch, initialRecent }: { batch: { id: string; cod
             ))}
           </dl>
         </section>
-        <ItemsPanel items={items} verbs={verbs} showMerchant={batch.type !== "PICKUP" && batch.type !== "MERCHANT_RETURN"} />
+        <ItemsPanel items={items} verbs={verbs} showMerchant={batch.type !== "PICKUP" && batch.type !== "MERCHANT_RETURN"} simulation={simulation} />
       </div>
     </div>
   );

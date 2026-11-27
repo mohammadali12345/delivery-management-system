@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Printer } from "lucide-react";
 import { hasPermission } from "@/domain/permissions";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
+import { SIMULATED_SCAN_DEVICE } from "@/domain/scan-simulation";
+import { scanSimulationEnabled } from "@/server/scan-simulation";
 import type { Actor } from "@/server/auth/guard";
 import { batchProgress, type BatchFull } from "@/server/modules/batches/queries";
 import { scanPermission } from "@/server/modules/scanning/engine";
@@ -86,7 +88,7 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
             id: s.id,
             code: s.rawCode,
             status: SCAN_RESULT_META[s.result].tone,
-            title: s.order ? `${SCAN_RESULT_META[s.result].label} · ${s.order.trackingCode} · ${s.order.customerName}` : SCAN_RESULT_META[s.result].label,
+            title: (s.device === SIMULATED_SCAN_DEVICE ? "Simulated scan · " : "") + (s.order ? `${SCAN_RESULT_META[s.result].label} · ${s.order.trackingCode} · ${s.order.customerName}` : SCAN_RESULT_META[s.result].label),
             detail: `${s.message ?? ""}${s.message ? " · " : ""}${s.user.name}`,
             href: s.order ? `/orders/${s.order.id}` : undefined,
             at: s.createdAt,
@@ -99,7 +101,7 @@ export async function BatchPage({ actor, batch }: { actor: Actor; batch: BatchFu
   );
   // Remount (fresh live state) when the server-side item list changes, e.g. after "Refresh expected".
   return live ? (
-    <BatchLiveProvider key={batch.items.length} initialItems={items} initialProgress={progress}>
+    <BatchLiveProvider key={batch.items.length} initialItems={items} initialProgress={progress} simulation={scanSimulationEnabled()}>
       {page}
     </BatchLiveProvider>
   ) : (

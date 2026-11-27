@@ -12,6 +12,8 @@ import { cancelOrder, correctDelivery, DeliveryError, recordOutcome, rejectCance
 import { markFound, markLost, MissingError } from "@/server/modules/missing/service";
 import { closeMerchantReturn, closeReturnReceipt, createMerchantReturn, createReturnReceipt } from "@/server/modules/returns/service";
 import { recordScan, ScanError, type ScanRequest, type ScanResponse } from "@/server/modules/scanning/engine";
+import { SIMULATED_SCAN_DEVICE } from "@/domain/scan-simulation";
+import { scanSimulationEnabled } from "@/server/scan-simulation";
 import {
   BatchError,
   closePickupBatch,
@@ -39,6 +41,8 @@ async function run<T>(fn: (actor: NonNullable<Awaited<ReturnType<typeof getActor
 }
 
 export async function scanAction(input: ScanRequest): Promise<ActionResult<ScanResponse>> {
+  // Simulated scans ("Skip scan") are refused by the server outside local demo mode.
+  if (input.device === SIMULATED_SCAN_DEVICE && !scanSimulationEnabled()) return { ok: false, error: "Simulated scans are only available in local demo mode" };
   return run((actor) => recordScan(actor, input));
 }
 

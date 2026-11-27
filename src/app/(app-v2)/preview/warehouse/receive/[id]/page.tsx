@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CurrentReceipt from "@/app/(app)/warehouse/receive/[id]/page";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
+import { SIMULATED_SCAN_DEVICE } from "@/domain/scan-simulation";
+import { scanSimulationEnabled } from "@/server/scan-simulation";
 import { requirePermission } from "@/server/auth/guard";
 import { batchProgress, getBatch } from "@/server/modules/batches/queries";
 import { formatDateTime } from "@/lib/utils";
@@ -27,7 +29,7 @@ export default async function PreviewReceipt({ params }: { params: Promise<{ id:
   }));
 
   return (
-    <BatchLiveProvider key={batch.items.length} initialItems={items} initialProgress={progress}>
+    <BatchLiveProvider key={batch.items.length} initialItems={items} initialProgress={progress} simulation={scanSimulationEnabled()}>
       <div className="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <PageTitle
           title={<span className="font-mono">{batch.code}</span>}
@@ -46,7 +48,7 @@ export default async function PreviewReceipt({ params }: { params: Promise<{ id:
             id: s.id,
             code: s.rawCode,
             status: SCAN_RESULT_META[s.result].tone,
-            title: s.order ? `${SCAN_RESULT_META[s.result].label} · ${s.order.trackingCode} · ${s.order.customerName}` : SCAN_RESULT_META[s.result].label,
+            title: (s.device === SIMULATED_SCAN_DEVICE ? "Simulated scan · " : "") + (s.order ? `${SCAN_RESULT_META[s.result].label} · ${s.order.trackingCode} · ${s.order.customerName}` : SCAN_RESULT_META[s.result].label),
             detail: `${s.message ?? ""}${s.message ? " · " : ""}${s.user.name}`,
             href: s.order ? `/orders/${s.order.id}` : undefined,
             at: s.createdAt,

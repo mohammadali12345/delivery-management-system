@@ -9,11 +9,12 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAppRouter } from "@/components/shell/use-app-router";
 import Link from "next/link";
-import { CheckCheck, CircleCheck, CircleHelp, Clock, Loader2, RefreshCw, Search, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { CheckCheck, CircleCheck, CircleHelp, Clock, FastForward, FlaskConical, Loader2, RefreshCw, Search, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import type { ScanResponse } from "@/server/modules/scanning/engine";
 import type { BatchProgress } from "@/server/modules/batches/queries";
 import { SCAN_RESULT_META } from "@/domain/scan-results";
+import { SIMULATED_SCAN_DEVICE } from "@/domain/scan-simulation";
 import { closeBatchAction, refreshPickupAction, scanAction } from "@/app/(app)/batches/actions";
 import { cn, formatTime } from "@/lib/utils";
 import { Badge, Card, Kbd, Label, Textarea } from "@/components/ui/primitives";
@@ -124,14 +125,16 @@ type Live = {
   setItems: React.Dispatch<React.SetStateAction<Map<string, WorkspaceItem>>>;
   progress: BatchProgress;
   setProgress: (p: BatchProgress) => void;
+  /** Local demo mode only: "Skip scan" records a simulated scan (decided on the server). */
+  simulation: boolean;
 };
 const LiveCtx = createContext<Live | null>(null);
 
 /** Live batch state shared by the scanning workspace and the header's close button. */
-export function BatchLiveProvider({ initialItems, initialProgress, children }: { initialItems: WorkspaceItem[]; initialProgress: BatchProgress; children: React.ReactNode }) {
+export function BatchLiveProvider({ initialItems, initialProgress, simulation = false, children }: { initialItems: WorkspaceItem[]; initialProgress: BatchProgress; simulation?: boolean; children: React.ReactNode }) {
   const [items, setItems] = useState(() => new Map(initialItems.map((i) => [i.orderId, i])));
   const [progress, setProgress] = useState(initialProgress);
-  const value = useMemo(() => ({ items, setItems, progress, setProgress }), [items, progress]);
+  const value = useMemo(() => ({ items, setItems, progress, setProgress, simulation }), [items, progress, simulation]);
   return <LiveCtx.Provider value={value}>{children}</LiveCtx.Provider>;
 }
 function useLive() {
@@ -146,7 +149,7 @@ function useLive() {
  * by every scanning layout so they all behave identically.
  */
 export function useScanQueue(batch: { id: string }, initialRecent: ScanOutcome[]) {
-  const { items, setItems, progress, setProgress } = useLive();
+  const { items, setItems, progress, setProgress, simulation } = useLive();
   const [recent, setRecent] = useState<ScanOutcome[]>(initialRecent);
   const [pending, setPending] = useState(0);
   const [offline, setOffline] = useState(false);
@@ -154,19 +157,21 @@ export function useScanQueue(batch: { id: string }, initialRecent: ScanOutcome[]
   const [latest, setLatest] = useState<ScanOutcome | null>(null);
   const [sound, toggleSound] = useSoundSetting();
 
-  const queue = useRef<{ code: string; id: string }[]>([]);
+  const queue = useRef<{ code: string; id: string; simulated: boolean }[]>([]);
+  const [queuedSim, setQueuedSim] = useState<ReadonlySet<string>>(() => new Set());
   const running = useRef(false);
 
-  const apply = useCallback((code: string, r: ScanResponse) => {
+  const apply = useCallback((code: string, r: ScanResponse, simulated = false) => {
+    const tag = simulated ? "Simulated scan · " : "";
     const outcome: ScanOutcome = {
       id: r.scanId,
       code,
       status: r.tone,
-      title: r.order ? `${SCAN_RESULT_META[r.result].label} · ${r.order.trackingCode} · ${r.order.customerName}` : SCAN_RESULT_META[r.result].label,
+      title: tag + (r.order ? `${SCAN_RESULT_META[r.result].label} · ${r.order.trackingCode} · ${r.order.customerName}` : SCAN_RESULT_META[r.result].label),
       detail: r.message + (r.order ? ` · ${r.order.merchantName} → ${r.order.zoneName}` : ""),
       href: r.order ? `/orders/${r.order.id}` : undefined,
       at: new Date(),
-      meta: { label: SCAN_RESULT_META[r.result].label, message: r.message, trackingCode: r.order?.trackingCode, customerName: r.order?.customerName, route: r.order ? `${r.order.merchantName} → ${r.order.zoneName}` : undefined },
+      meta: { label: tag + SCAN_RESULT_META[r.result].label, message: r.message, trackingCode: r.order?.trackingCode, customerName: r.order?.customerName, route: r.order ? `${r.order.merchantName} → ${r.order.zoneName}` : undefined },
     };
     setLatest(outcome);
     setRecent((prev) => [outcome, ...prev.filter((p) => p.id !== outcome.id)].slice(0, 60));
@@ -210,9 +215,9 @@ export function useScanQueue(batch: { id: string }, initialRecent: ScanOutcome[]
       let done = false;
       for (let attempt = 0; !done; attempt++) {
         try {
-          const r = await scanAction({ batchId: batch.id, code: job.code, clientScanId: job.id, device: "web" });
+          const r = await scanAction({ batchId: batch.id, code: job.code, clientScanId: job.id, device: job.simulated ? SIMULATED_SCAN_DEVICE : "web" });
           setOffline(false);
-          if (r.ok) apply(job.code, r.data);
+          if (r.ok) apply(job.code, r.data, job.simulated);
           else fail(job.code, r.error);
           done = true;
         } catch {
@@ -234,20 +239,38 @@ export function useScanQueue(batch: { id: string }, initialRecent: ScanOutcome[]
 
   const enqueue = useCallback(
     (code: string) => {
-      queue.current.push({ code, id: newScanId() });
+      queue.current.push({ code, id: newScanId(), simulated: false });
       setPending(queue.current.length);
       void drain();
     },
     [drain],
   );
 
+  /**
+   * Demo "Skip scan": queues each package's tracking code as a simulated scan. It is
+   * the same request as a real scan (same engine, permissions and transitions); the
+   * server refuses it outside local demo mode. Each package is queued once.
+   */
+  const simulate = useCallback(
+    (targets: WorkspaceItem[]) => {
+      const fresh = targets.filter((t) => !queuedSim.has(t.orderId));
+      if (!fresh.length) return;
+      setQueuedSim((prev) => new Set([...prev, ...fresh.map((t) => t.orderId)]));
+      for (const t of fresh) queue.current.push({ code: t.trackingCode, id: newScanId(), simulated: true });
+      setPending(queue.current.length);
+      void drain();
+    },
+    [drain, queuedSim],
+  );
+  const sim = useMemo(() => (simulation ? { simulate, isQueued: (orderId: string) => queuedSim.has(orderId) } : null), [simulation, simulate, queuedSim]);
+
   const all = useMemo(() => [...items.values()], [items]);
-  return { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue };
+  return { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue, simulation: sim };
 }
 
 export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; code: string; type: Kind }; initialRecent: ScanOutcome[] }) {
   const verbs = VERB[batch.type];
-  const { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue } = useScanQueue(batch, initialRecent);
+  const { items: all, progress, recent, pending, offline, sessionStats, latest, sound, toggleSound, enqueue, simulation } = useScanQueue(batch, initialRecent);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] [&>*]:min-w-0">
@@ -300,7 +323,7 @@ export function BatchWorkspace({ batch, initialRecent }: { batch: { id: string; 
           </div>
         </Card>
       </div>
-      <ItemsPanel items={all} verbs={verbs} showMerchant={batch.type === "WAREHOUSE_RECEIPT" || batch.type === "DISPATCH" || batch.type === "RETURN_RECEIPT"} />
+      <ItemsPanel items={all} verbs={verbs} showMerchant={batch.type === "WAREHOUSE_RECEIPT" || batch.type === "DISPATCH" || batch.type === "RETURN_RECEIPT"} simulation={simulation} />
     </div>
   );
 }
@@ -349,7 +372,9 @@ const TABS = [
   { key: "UNEXPECTED", label: "Not on list", match: (i: WorkspaceItem) => i.result === "UNEXPECTED" },
 ] as const;
 
-export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceItem[]; verbs: (typeof VERB)[Kind]; showMerchant: boolean }) {
+export type Simulation = { simulate: (items: WorkspaceItem[]) => void; isQueued: (orderId: string) => boolean } | null;
+
+export function ItemsPanel({ items, verbs, showMerchant, simulation = null }: { items: WorkspaceItem[]; verbs: (typeof VERB)[Kind]; showMerchant: boolean; simulation?: Simulation }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("PENDING");
   const [q, setQ] = useState("");
   const current = TABS.find((t) => t.key === tab)!;
@@ -358,6 +383,8 @@ export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceIte
     .filter(current.match)
     .filter((i) => !term || `${i.trackingCode} ${i.barcode} ${i.customerName} ${i.merchantName}`.toLowerCase().includes(term))
     .sort((a, b) => (b.scannedAt ?? "").localeCompare(a.scannedAt ?? "") || a.trackingCode.localeCompare(b.trackingCode));
+  // Only packages still waiting on this batch's list can be skip-scanned.
+  const skippable = simulation ? items.filter((i) => i.expected && i.result === "PENDING" && !simulation.isQueued(i.orderId)) : [];
 
   return (
     <Card className="flex h-fit max-h-[calc(100dvh-160px)] min-h-[320px] flex-col overflow-hidden lg:sticky lg:top-20">
@@ -393,6 +420,25 @@ export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceIte
             className="h-8 w-full rounded-md border border-border bg-surface ps-8 pe-2 text-[12.5px] focus:border-primary focus:outline-none"
           />
         </div>
+        {simulation && (
+          <div className="mt-2 rounded-md border border-dashed border-warning/50 bg-warning-soft px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warning-fg">
+                <FlaskConical className="size-3.5" aria-hidden /> Demo mode: simulated scans
+              </span>
+              <button
+                type="button"
+                disabled={skippable.length === 0}
+                onClick={() => simulation.simulate(skippable)}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-warning/50 bg-surface px-2 text-[12px] font-medium text-fg transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
+                title="Records a simulated scan for every package still on the list"
+              >
+                <FastForward className="size-3.5" aria-hidden /> Skip scan for all {skippable.length}
+              </button>
+            </div>
+            <p className="mt-1 text-[12px] text-muted">Skip scan records a normal scan tagged as simulated. Never shown in production</p>
+          </div>
+        )}
       </div>
       <ul className="min-h-0 flex-1 divide-y divide-border overflow-auto">
         {list.length === 0 && (
@@ -419,7 +465,20 @@ export function ItemsPanel({ items, verbs, showMerchant }: { items: WorkspaceIte
                 {showMerchant && <> · {i.merchantName}</>}
               </div>
             </div>
-            <span className="tabular shrink-0 text-[11.5px] text-subtle">{i.scannedAt ? formatTime(i.scannedAt) : ""}</span>
+            {simulation && i.expected && i.result === "PENDING" ? (
+              <button
+                type="button"
+                disabled={simulation.isQueued(i.orderId)}
+                onClick={() => simulation.simulate([i])}
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-dashed border-warning/60 px-2 text-[12px] font-medium text-warning-fg transition-colors hover:bg-warning-soft disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label={`Skip scan for ${i.trackingCode} (simulated scan)`}
+                title="Simulated scan: records this package as scanned"
+              >
+                <FastForward className="size-3.5" aria-hidden /> {simulation.isQueued(i.orderId) ? "Sending" : "Skip scan"}
+              </button>
+            ) : (
+              <span className="tabular shrink-0 text-[11.5px] text-subtle">{i.scannedAt ? formatTime(i.scannedAt) : ""}</span>
+            )}
           </li>
         ))}
       </ul>
