@@ -200,6 +200,8 @@ model User {
   email        String    @unique
   phone        String?
   passwordHash String
+  /// Set when an administrator chose the password; the user must replace it before anything else.
+  mustChangePassword Boolean @default(false)
   role         Role
   merchantId   String?
   merchant     Merchant? @relation(fields: [merchantId], references: [id])

@@ -29,8 +29,13 @@ export class UnauthenticatedError extends Error {
   }
 }
 
-/** Current actor for this request (memoised per request). */
-export const getActor = cache(async (): Promise<Actor | null> => {
+export type Account = { actor: Actor; sessionId: string; mustChangePassword: boolean };
+
+/**
+ * The signed-in account, even while it still has a temporary password. Only for sign-in,
+ * sign-out and the change-password page; everything else uses getActor.
+ */
+export const getAccount = cache(async (): Promise<Account | null> => {
   const token = await readSessionCookie();
   if (!token) return null;
   const session = await validateSessionToken(token);
@@ -39,13 +44,34 @@ export const getActor = cache(async (): Promise<Actor | null> => {
   const { loadRolePermissions } = await import("@/server/modules/settings/permissions");
   await loadRolePermissions();
   const u = session.user;
-  return { id: u.id, name: u.name, email: u.email, role: u.role, merchantId: u.merchantId, merchantName: u.merchant?.name ?? null };
+  return {
+    actor: { id: u.id, name: u.name, email: u.email, role: u.role, merchantId: u.merchantId, merchantName: u.merchant?.name ?? null },
+    sessionId: session.id,
+    mustChangePassword: u.mustChangePassword,
+  };
 });
 
+/**
+ * Current actor for this request. Null until a temporary password is replaced, so pages,
+ * server actions and downloads are all closed by the same check.
+ */
+export async function getActor(): Promise<Actor | null> {
+  const account = await getAccount();
+  return account && !account.mustChangePassword ? account.actor : null;
+}
+
+export const CHANGE_PASSWORD_PATH = "/account/password";
+
+export async function requireAccount(): Promise<Account> {
+  const account = await getAccount();
+  if (!account) redirect("/login");
+  return account;
+}
+
 export async function requireActor(): Promise<Actor> {
-  const actor = await getActor();
-  if (!actor) redirect("/login");
-  return actor;
+  const account = await requireAccount();
+  if (account.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
+  return account.actor;
 }
 
 export async function requirePermission(permission: Permission): Promise<Actor> {

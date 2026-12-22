@@ -48,6 +48,8 @@ npm run build
 npm run create-admin -- --email owner@company.com --name "Owner Name"   # prompts for the password
 ```
 
+If the only Super Admin is ever locked out, run `npm run reset-admin-password -- --email owner@company.com` on the server. Everyone else is reset from Employees.
+
 Then sign in as that Super Admin and:
 1. Settings → Company: company name, phone, address.
 2. Settings → Delivery fees: the fee rules (global, per area, per merchant).

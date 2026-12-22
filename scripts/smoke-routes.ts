@@ -67,7 +67,7 @@ const ids: Record<string, string | undefined> = {
 const tokens = new Map<Role, string>();
 const users = new Map<Role, string>();
 for (const role of ROLES) {
-  const id = await one(`select id from users where role=$1 and "isActive" order by email limit 1`, [role]);
+  const id = await one(`select id from users where role=$1 and "isActive" and not "mustChangePassword" order by email limit 1`, [role]);
   if (!id) throw new Error(`No active ${role} user — run the seed first`);
   const token = randomBytes(32).toString("base64url");
   await c.query(
@@ -113,14 +113,15 @@ for (const r of routes) {
     path = path.replace("[id]", id);
   }
   if (r.path === "/orders/export") path += `?ids=${ids["/orders/[id]"]}`;
-  for (const role of ROLES) {
+  // The roles are independent of each other, so each page is requested for all of them at once.
+  await Promise.all(ROLES.map(async (role) => {
     const expectAllowed = (r.permission === null || hasPermission(role, r.permission)) && !(r.staffShell && (role === "DRIVER" || role === "MERCHANT"));
     const { outcome, status } = await hit(path, role);
     checks++;
     if (outcome === "error") problems.push(`${role.padEnd(11)} ${path} → HTTP ${status}`);
     else if (expectAllowed && outcome !== "page" && outcome !== "not-found") problems.push(`${role.padEnd(11)} ${path} → expected page, got ${outcome} (${status})`);
     else if (!expectAllowed && outcome === "page") problems.push(`${role.padEnd(11)} ${path} → expected denial, got the page`);
-  }
+  }));
 }
 
 await c.query(`delete from sessions where "userAgent" = 'smoke-routes'`);

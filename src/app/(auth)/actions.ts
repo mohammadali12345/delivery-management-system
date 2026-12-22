@@ -7,7 +7,7 @@ import { audit, requestMeta } from "@/server/audit";
 import { getDummyHash, verifyPassword } from "@/server/auth/password";
 import { rateLimit, resetRateLimit } from "@/server/auth/rate-limit";
 import { createSession, destroyCurrentSession } from "@/server/auth/session";
-import { getActor } from "@/server/auth/guard";
+import { CHANGE_PASSWORD_PATH, getAccount } from "@/server/auth/guard";
 import { db } from "@/server/db";
 
 export type LoginState = { error?: string; email?: string };
@@ -48,11 +48,12 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   await createSession(user.id, meta);
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await audit({ actorId: user.id, action: "auth.login", entityType: "User", entityId: user.id });
+  if (user.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
   redirect(safeNext(next) ?? homeFor(user.role));
 }
 
 export async function logout() {
-  const actor = await getActor();
+  const actor = (await getAccount())?.actor;
   await destroyCurrentSession();
   if (actor) await audit({ actorId: actor.id, action: "auth.logout", entityType: "User", entityId: actor.id });
   redirect("/login");

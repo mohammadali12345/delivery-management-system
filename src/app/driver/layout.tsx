@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { requirePermission } from "@/server/auth/guard";
 import { BrandMark } from "@/components/shell/brand";
@@ -21,6 +22,7 @@ export default async function DriverLayout({ children }: { children: React.React
             <div className="text-[11.5px] text-nav-muted">Driver</div>
           </div>
           <span className="grid size-8 place-items-center rounded-full bg-white/10 text-[11.5px] font-semibold">{initials(actor.name)}</span>
+          <Link href="/account/password" className="rounded-md p-2 text-nav-muted hover:bg-white/10 hover:text-white" aria-label="Change password" title="Change password"><KeyRound className="size-4" /></Link>
           <form action={logout}>
             <button className="rounded-md p-2 text-nav-muted hover:bg-white/10 hover:text-white" aria-label="Sign out"><LogOut className="size-4" /></button>
           </form>

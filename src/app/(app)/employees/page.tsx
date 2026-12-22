@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/primitives";
 import { EmptyState, PageBody, PageHeader } from "@/components/app/page";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { FilterSelect, SearchInput } from "@/components/app/table-client";
-import { CreateUserDialog, ToggleActiveButton } from "./user-dialogs";
+import { CreateUserDialog, ResetPasswordDialog, ToggleActiveButton } from "./user-dialogs";
 
 export const metadata = { title: "Employees" };
 
@@ -36,8 +36,19 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
     },
     { key: "role", header: "Role", mobile: "subtitle", cell: (u) => <span>{ROLE_LABELS[u.role]}{u.merchant && <span className="text-muted"> · {u.merchant.name}</span>}</span> },
     { key: "last", header: "Last sign-in", mobile: "meta", cell: (u) => <span className="text-muted">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : "Never"}</span> },
-    { key: "status", header: "Status", mobile: "badge", cell: (u) => <Badge tone={u.isActive ? "success" : "neutral"}>{u.isActive ? "active" : "inactive"}</Badge> },
-    ...(canManage ? [{ key: "actions", header: "", align: "end" as const, mobile: "hidden" as const, cell: (u: Row) => (u.id !== actor.id ? <ToggleActiveButton userId={u.id} isActive={u.isActive} name={u.name} /> : null) }] : []),
+    { key: "status", header: "Status", mobile: "badge", cell: (u) => (
+      <span className="inline-flex flex-col items-start gap-1">
+        <Badge tone={u.isActive ? "success" : "neutral"}>{u.isActive ? "active" : "inactive"}</Badge>
+        {u.isActive && u.mustChangePassword && <Badge tone="warning" title="Has not chosen their own password yet">temp password</Badge>}
+      </span>
+    ) },
+    ...(canManage ? [{ key: "actions", header: "", align: "end" as const, mobile: "meta" as const, cell: (u: Row) =>
+      u.id !== actor.id && (u.role !== "SUPER_ADMIN" || actor.role === "SUPER_ADMIN") ? (
+        <span className="inline-flex justify-end gap-1">
+          {u.isActive && <ResetPasswordDialog userId={u.id} name={u.name} email={u.email} />}
+          <ToggleActiveButton userId={u.id} isActive={u.isActive} name={u.name} />
+        </span>
+      ) : null }] : []),
   ];
 
   return (

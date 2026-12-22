@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Boxes, ScanLine, ShieldCheck, Wallet } from "lucide-react";
 import { homeFor, ROLE_LABELS } from "@/domain/permissions";
-import { getActor } from "@/server/auth/guard";
+import { CHANGE_PASSWORD_PATH, getAccount } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { BrandMark } from "@/components/shell/brand";
 import { sp, type SearchParams } from "@/lib/utils";
@@ -31,8 +31,8 @@ const FEATURES = [
 ];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const actor = await getActor();
-  if (actor) redirect(homeFor(actor.role));
+  const account = await getAccount();
+  if (account) redirect(account.mustChangePassword ? CHANGE_PASSWORD_PATH : homeFor(account.actor.role));
   const params = await searchParams;
   const accounts = await devAccounts();
 
@@ -81,6 +81,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h2 className="text-[24px] font-semibold tracking-[-0.025em]">Sign in</h2>
           <p className="mt-1.5 text-[13.5px] text-muted">Use the account your administrator created for you.</p>
           <LoginForm next={sp(params, "next")} />
+          <p className="mt-4 text-center text-[12.5px] text-muted">Forgot your password? Ask your administrator to reset it</p>
 
           {accounts.length > 0 && (
             <div className="mt-8 rounded-lg border border-dashed border-border-strong bg-surface-2 p-4">

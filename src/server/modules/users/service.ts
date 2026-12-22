@@ -26,7 +26,7 @@ export async function createUser(actor: Actor, raw: unknown) {
   if (await db.user.findUnique({ where: { email: u.email } })) return { ok: false as const, error: "A user with this email already exists" };
 
   const user = await db.user.create({
-    data: { name: u.name, email: u.email, phone: u.phone, role: u.role, merchantId: u.merchantId, passwordHash: await hashPassword(u.password) },
+    data: { name: u.name, email: u.email, phone: u.phone, role: u.role, merchantId: u.merchantId, passwordHash: await hashPassword(u.password), mustChangePassword: true },
   });
   if (u.role === "DRIVER") await db.driverProfile.create({ data: { userId: user.id } });
   await audit({ actorId: actor.id, action: "user.create", entityType: "User", entityId: user.id, after: { email: u.email, role: u.role } });
@@ -55,6 +55,6 @@ export async function listUsers(actor: Actor, f: { q?: string; role?: string }) 
       ],
     },
     orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, email: true, phone: true, role: true, isActive: true, lastLoginAt: true, createdAt: true, merchant: { select: { name: true } } },
+    select: { id: true, name: true, email: true, phone: true, role: true, isActive: true, mustChangePassword: true, lastLoginAt: true, createdAt: true, merchant: { select: { name: true } } },
   });
 }

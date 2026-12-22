@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAppRouter } from "@/components/shell/use-app-router";
 import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
-import { Bell, ChevronRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, UserRound } from "lucide-react";
+import { Bell, ChevronRight, KeyRound, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, UserRound } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { cn, initials } from "@/lib/utils";
 import { Kbd } from "@/components/ui/primitives";
@@ -159,6 +159,7 @@ export function Header({ user, onOpenMobileNav, searchEnabled }: { user: HeaderU
             <MenuLabel>Theme</MenuLabel>
             <ThemeItems />
             <MenuSeparator />
+            <MenuItem asChild><Link href="/account/password"><KeyRound /> Change password</Link></MenuItem>
             <form action={logout}>
               <MenuItem asChild onSelect={(e) => e.preventDefault()}>
                 <button type="submit" className="w-full">

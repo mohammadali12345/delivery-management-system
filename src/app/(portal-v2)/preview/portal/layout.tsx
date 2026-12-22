@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { requirePermission } from "@/server/auth/guard";
 import { Mark, PreviewLinks, V2Document } from "@/components/v2/shell";
@@ -22,6 +23,7 @@ export default async function PortalPreviewLayout({ children }: { children: Reac
               <div className="truncate text-ui font-semibold">{actor.merchantName}</div>
               <div className="text-meta text-nav-muted">Merchant portal · {actor.name}</div>
             </div>
+            <Link href="/account/password" className="rounded-md p-2 text-nav-muted hover:bg-white/10 hover:text-white" aria-label="Change password" title="Change password"><KeyRound className="size-4" /></Link>
             <form action={logout}>
               <button className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-meta text-nav-muted hover:bg-white/10 hover:text-white"><LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span></button>
             </form>

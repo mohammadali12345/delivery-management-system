@@ -5,6 +5,8 @@ Short, role-by-role guides for the first days. Each person only sees the screens
 ## Everyone
 
 - Sign in with your email and password. Never share your account: every scan, delivery and payment is recorded with your name.
+- Change your password from your name menu (staff) or the key icon at the top (drivers and merchants).
+- Forgot it? Ask an administrator: Employees → Reset password. They give you a temporary password, and you choose your own when you sign in.
 - **Scanners**: click into the scan box once; after that, every scan goes in automatically (the box never locks). Green = accepted, orange = check, red = refused — read the message under the result. A repeated scan is recorded as a duplicate and changes nothing.
 - If the connection drops while scanning, keep scanning: codes are queued and sent again safely, and nothing is recorded twice.
 
